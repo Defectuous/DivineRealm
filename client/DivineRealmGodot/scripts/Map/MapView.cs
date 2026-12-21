@@ -16,8 +16,31 @@ public partial class MapView : Control
     public event Action<string>? SettlementClicked;
     public event Action<string>? RegionClicked;
 
+    /// <summary>Raised on right-click while placing a card (Esc is handled by Main).</summary>
+    public event Action? PlacementCancelled;
+
     /// <summary>The selected region or settlement id, drawn highlighted.</summary>
     public string? SelectedId { get; set; }
+
+    /// <summary>
+    /// While a card is being placed: which kind of target clicks should pick (regions or
+    /// settlements), and the hint shown on the map. None = normal selection.
+    /// </summary>
+    public PlacementTarget Placement { get; private set; }
+    private string _placementHint = "";
+
+    public void BeginPlacement(PlacementTarget target, string hint)
+    {
+        Placement = target;
+        _placementHint = hint;
+        QueueRedraw();
+    }
+
+    public void EndPlacement()
+    {
+        Placement = PlacementTarget.None;
+        QueueRedraw();
+    }
 
     private readonly GameSession _session;
     private MapLayout _baseLayout;   // as computed
@@ -76,7 +99,16 @@ public partial class MapView : Control
                 DrawSettlement(here[i], SettlementPosition(r, i, here.Count), font);
         }
 
-        DrawString(font, new Vector2(12, Size.Y - 12), "Click a region or settlement for details.", HorizontalAlignment.Left, -1, 13, Kit.Dim);
+        if (Placement == PlacementTarget.None)
+        {
+            DrawString(font, new Vector2(12, Size.Y - 12), "Click a region or settlement for details.", HorizontalAlignment.Left, -1, 13, Kit.Dim);
+        }
+        else
+        {
+            var banner = new Rect2(0, 0, Size.X, 34);
+            DrawRect(banner, new Color(Kit.Gold, 0.18f));
+            DrawString(font, new Vector2(12, 23), _placementHint, HorizontalAlignment.Left, -1, 15, Kit.Gold);
+        }
     }
 
     private void DrawRegion(Region r, Font font)
@@ -92,10 +124,15 @@ public partial class MapView : Control
 
         DrawColoredPolygon(outline, fill);
 
-        bool selected = SelectedId == r.Id;
+        bool selected = SelectedId == r.Id && Placement == PlacementTarget.None;
         bool hovered = _hoverId == r.Id;
-        Color edge = selected ? Kit.Gold : hovered ? Kit.Text : fill.Darkened(0.45f);
-        DrawPolyline(Closed(outline), edge, selected ? 3 : 2, antialiased: true);
+        bool target = Placement == PlacementTarget.Region;
+        Color edge = hovered && target ? Kit.Gold
+            : selected ? Kit.Gold
+            : hovered ? Kit.Text
+            : target ? new Color(Kit.Gold, 0.45f)
+            : fill.Darkened(0.45f);
+        DrawPolyline(Closed(outline), edge, selected || (hovered && target) ? 3 : 2, antialiased: true);
 
         // Name above the centre, with a soft shadow so it reads on any biome.
         const float labelWidth = 260;
@@ -113,6 +150,8 @@ public partial class MapView : Control
         bool ready = ExpansionSystem.NextStage(realm, s) is not null
                      && ExpansionSystem.MissingRequirements(realm, _session.Data, s).Count == 0;
         if (ready) DrawCircle(pos, size + 7, new Color(Kit.Blessing, 0.35f)); // glow: awaiting a blessing
+        if (Placement == PlacementTarget.Settlement)
+            DrawArc(pos, size + 9, 0, Mathf.Tau, 32, _hoverId == s.Id ? Kit.Gold : new Color(Kit.Gold, 0.5f), 2, antialiased: true);
 
         bool selected = SelectedId == s.Id;
         DrawCircle(pos, size + 2, selected ? Kit.Gold : _hoverId == s.Id ? Kit.Text : new Color("#1a1a1a"));
@@ -201,12 +240,14 @@ public partial class MapView : Control
     private (string? SettlementId, string? RegionId) HitTest(Vector2 point)
     {
         Realm realm = _session.Realm;
-        foreach (Region r in realm.Regions)
-        {
-            List<Settlement> here = realm.Settlements.Where(s => s.RegionId == r.Id).ToList();
-            for (int i = 0; i < here.Count; i++)
-                if (point.DistanceTo(SettlementPosition(r, i, here.Count)) < 16) return (here[i].Id, null);
-        }
+        if (Placement != PlacementTarget.Region) // placing on a region: clicks on a town mean its region
+            foreach (Region r in realm.Regions)
+            {
+                List<Settlement> here = realm.Settlements.Where(s => s.RegionId == r.Id).ToList();
+                for (int i = 0; i < here.Count; i++)
+                    if (point.DistanceTo(SettlementPosition(r, i, here.Count)) < 16) return (here[i].Id, null);
+            }
+        if (Placement == PlacementTarget.Settlement) return (null, null); // only towns count
         foreach (Region r in realm.Regions)
             if (point.DistanceTo(ToScreen(_layout.Centers[r.Id])) < _layout.Radii[r.Id] * _scale) return (null, r.Id);
         return (null, null);
@@ -228,6 +269,10 @@ public partial class MapView : Control
                 MouseDefaultCursorShape = hover is null ? CursorShape.Arrow : CursorShape.PointingHand;
                 QueueRedraw();
             }
+        }
+        else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } && Placement != PlacementTarget.None)
+        {
+            PlacementCancelled?.Invoke();
         }
         else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {

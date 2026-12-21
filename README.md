@@ -203,7 +203,7 @@ Effects from talents, buildings in range and divine commands are added up per re
 - [ ] **Phase 2: Godot single-player client**
   - [x] Project, real-time game loop, autosave, top bar, chronicle, new-realm screen
   - [x] Map view of regions and settlements, details panel, blessing (ascend) button
-  - [ ] Shop, inventory and card placement
+  - [x] Shop, inventory (cards and resources) and card placement on the map
   - [ ] Settlements (ascend, commands), speed controls
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.
 - [ ] **Phase 4: Marketplace and direct trading**

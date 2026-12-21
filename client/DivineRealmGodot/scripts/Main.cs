@@ -1,6 +1,7 @@
 using DivineRealm.Client.Map;
 using DivineRealm.Client.Ui;
 using DivineRealm.Data;
+using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Time;
 using Godot;
@@ -16,6 +17,10 @@ namespace DivineRealm.Client;
 ///   --new NAME         create a new realm with this name if there's no save
 ///   --advance YEARS    sandbox: run years instantly on startup
 ///   --select ID        select a settlement or region (s1, r3) on startup
+///   --tab N            show tab N on the right (0 details, 1 shop, 2 cards)
+///   --buy ITEM         buy one card on startup
+///   --place ITEM       start placing a card you own
+///   --click ID         act as if that settlement or region was clicked on the map
 ///   --screenshot PATH  save a PNG of the window after it has drawn, then quit
 /// </summary>
 public partial class Main : Control
@@ -26,6 +31,9 @@ public partial class Main : Control
     private ChroniclePanel? _chronicle;
     private MapView? _map;
     private DetailPanel? _details;
+    private TabContainer? _tabs;
+    private ShopPanel? _shop;
+    private InventoryPanel? _inventory;
     private double _secondTimer;
     private readonly Dictionary<string, string> _args = new();
 
@@ -33,6 +41,7 @@ public partial class Main : Control
     public override void _Ready()
     {
         ParseArgs();
+        Theme = Kit.CreateTheme(); // applies to every control in the window
 
         var background = new ColorRect { Color = Kit.Background };
         background.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -94,6 +103,10 @@ public partial class Main : Control
         if (_args.TryGetValue("advance", out string? years) && int.TryParse(years, out int y) && y > 0)
             session.AdvanceYears(y);
         if (_args.TryGetValue("select", out string? selectId)) Select(selectId);
+        if (_args.TryGetValue("tab", out string? tab) && int.TryParse(tab, out int tabIndex) && _tabs is not null) _tabs.CurrentTab = tabIndex;
+        if (_args.TryGetValue("buy", out string? buyId)) session.Do((r, d) => GodActions.Buy(r, d, buyId));
+        if (_args.TryGetValue("place", out string? placeId)) BeginPlacement(placeId);
+        if (_args.TryGetValue("click", out string? clickId)) OnMapClicked(clickId);
     }
 
     private void BuildScreen(GameSession session)
@@ -120,31 +133,112 @@ public partial class Main : Control
         mapCard.SizeFlagsHorizontal = SizeFlags.ExpandFill; // the map takes the spare width
         body.AddChild(mapCard);
 
-        // Right: details of whatever is selected, above the chronicle.
-        var side = new VSplitContainer { CustomMinimumSize = new Vector2(480, 0), SizeFlagsHorizontal = SizeFlags.Fill };
+        // Right: tabs (details / shop / cards) above the chronicle.
+        var side = new VSplitContainer { CustomMinimumSize = new Vector2(520, 0), SizeFlagsHorizontal = SizeFlags.Fill };
         body.AddChild(side);
-        _details = new DetailPanel(session) { CustomMinimumSize = new Vector2(0, 430) };
-        side.AddChild(_details);
+
+        _tabs = new TabContainer { CustomMinimumSize = new Vector2(0, 470) };
+        side.AddChild(_tabs);
+        _details = new DetailPanel(session);
+        _shop = new ShopPanel(session);
+        _inventory = new InventoryPanel(session);
+        _tabs.AddChild(_details);
+        _tabs.AddChild(PadTab(_shop));
+        _tabs.AddChild(PadTab(_inventory));
+        _tabs.SetTabTitle(0, "Details");
+        _tabs.SetTabTitle(1, "Shop");
+        UpdateCardsTabTitle();
+        session.Changed += UpdateCardsTabTitle;
+
         _chronicle = new ChroniclePanel(session) { SizeFlagsVertical = SizeFlags.ExpandFill };
         side.AddChild(_chronicle);
 
-        // Clicking the map selects; the details panel follows the selection.
-        _map.SettlementClicked += Select;
-        _map.RegionClicked += Select;
+        // Map clicks either select something or, while placing a card, choose its target.
+        _map.SettlementClicked += OnMapClicked;
+        _map.RegionClicked += OnMapClicked;
+        _map.PlacementCancelled += CancelPlacement;
+        _shop.PlaceRequested += BeginPlacement;
+        _inventory.PlaceRequested += BeginPlacement;
 
         // Start with the most advanced settlement selected.
         var first = session.Realm.Settlements.OrderByDescending(s => s.Stage).ThenByDescending(s => s.Population).FirstOrDefault();
         Select(first?.Id ?? session.Realm.Regions[0].Id);
     }
 
-    /// <summary>Selects a settlement or region by id (settlement ids start with "s", regions with "r").</summary>
+    /// <summary>Gives a tab some inner padding (the Details tab has its own card).</summary>
+    private static MarginContainer PadTab(Control content)
+    {
+        var pad = new MarginContainer();
+        foreach (string edge in new[] { "left", "right", "top", "bottom" })
+            pad.AddThemeConstantOverride($"margin_{edge}", 10);
+        pad.AddChild(content);
+        return pad;
+    }
+
+    private void UpdateCardsTabTitle()
+    {
+        int count = _inventory?.CardCount ?? 0;
+        _tabs?.SetTabTitle(2, count > 0 ? $"Cards ({count})" : "Cards");
+    }
+
+    /// <summary>Selects a settlement or region by id and shows it in the Details tab.</summary>
     private void Select(string id)
     {
-        if (_map is null || _details is null) return;
+        if (_map is null || _details is null || _tabs is null) return;
         _map.SelectedId = id;
         if (_session!.Realm.FindSettlement(id) is not null) _details.ShowSettlement(id);
         else _details.ShowRegion(id);
+        _tabs.CurrentTab = 0;
         _map.QueueRedraw();
+    }
+
+    // ================================================================ Placing cards
+
+    private string? _placingItemId;
+
+    /// <summary>Puts the map into placement mode for a card in the inventory.</summary>
+    private void BeginPlacement(string itemId)
+    {
+        if (_map is null || _session is null) return;
+        ShopItemDef item = _session.Data.ShopItemsById[itemId];
+        PlacementTarget target = Targets.For(item.Category);
+        if (target is PlacementTarget.None or PlacementTarget.ArmyUnit) return; // weapons use the Cards tab
+
+        _placingItemId = itemId;
+        _map.BeginPlacement(target, $"Placing {item.Name}: click a {Targets.Describe(target)}.   Right-click or Esc to cancel.");
+    }
+
+    private void CancelPlacement()
+    {
+        _placingItemId = null;
+        _map?.EndPlacement();
+    }
+
+    private void OnMapClicked(string id)
+    {
+        if (_placingItemId is null)
+        {
+            Select(id);
+            return;
+        }
+
+        string itemId = _placingItemId;
+        if (_session!.Do((r, d) => GodActions.Place(r, d, itemId, id)).Success)
+        {
+            CancelPlacement();
+            Select(id); // show where it went
+        }
+        // On failure (e.g. wrong biome) stay in placement mode; the chronicle says why.
+    }
+
+    // Esc cancels placement. _UnhandledInput gets keys no control used.
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape } && _placingItemId is not null)
+        {
+            CancelPlacement();
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     // _Process runs every frame; delta is the seconds since the last frame.

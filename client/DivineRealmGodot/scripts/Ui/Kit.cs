@@ -21,6 +21,46 @@ public static class Kit
     public static readonly Color Bad = new("#ff8a7a");
     public static readonly Color Blessing = new("#d79bff");
 
+    /// <summary>
+    /// The game-wide theme: clearly visible buttons (Godot's defaults blend into our dark
+    /// panels). Set on the root node, it applies to every control below it.
+    /// </summary>
+    public static Theme CreateTheme()
+    {
+        var theme = new Theme();
+        foreach (string type in new[] { "Button", "OptionButton" })
+        {
+            theme.SetStylebox("normal", type, ButtonBox(new Color("#2b3040"), new Color("#3b4257")));
+            theme.SetStylebox("hover", type, ButtonBox(new Color("#363d51"), new Color("#56607c")));
+            theme.SetStylebox("pressed", type, ButtonBox(new Color("#4a3f1f"), Gold));        // also "toggled on"
+            theme.SetStylebox("hover_pressed", type, ButtonBox(new Color("#574a24"), Gold));
+            theme.SetStylebox("disabled", type, ButtonBox(new Color("#1f222b"), new Color("#262a35")));
+            theme.SetStylebox("focus", type, new StyleBoxEmpty());
+            theme.SetColor("font_color", type, Text);
+            theme.SetColor("font_hover_color", type, Colors.White);
+            theme.SetColor("font_pressed_color", type, Gold);
+            theme.SetColor("font_hover_pressed_color", type, Gold);
+            theme.SetColor("font_disabled_color", type, new Color(Dim, 0.6f));
+        }
+        return theme;
+    }
+
+    private static StyleBoxFlat ButtonBox(Color background, Color border)
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = background,
+            BorderColor = border,
+            ContentMarginLeft = 10,
+            ContentMarginRight = 10,
+            ContentMarginTop = 4,
+            ContentMarginBottom = 4,
+        };
+        box.SetBorderWidthAll(1);
+        box.SetCornerRadiusAll(4);
+        return box;
+    }
+
     // C# vs Python: `new Label { Text = text }` creates the object and sets properties in
     // one expression ("object initializer"), like Label(text=text) with keyword arguments.
 
