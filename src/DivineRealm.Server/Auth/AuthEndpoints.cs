@@ -25,10 +25,10 @@ public static class AuthEndpoints
     public static void MapAuthEndpoints(this WebApplication app, AuthOptions options)
     {
         // Which sign-in buttons the client should show.
-        app.MapGet("/auth/providers", () => new
+        app.MapGet("/auth/providers", (HttpContext http) => new
         {
             providers = options.EnabledProviders(),
-            devLogin = options.DevLogin,
+            devLogin = options.DevLoginAllowedOn(http.Connection.LocalPort),
         });
 
         app.MapGet("/auth/login/{provider}", (string provider, string returnUrl) =>
@@ -62,10 +62,11 @@ public static class AuthEndpoints
             return Results.Redirect($"{returnUrl}?token={Uri.EscapeDataString(token)}");
         });
 
-        // Development/test sign-in: no provider, just a name. Off unless Auth:DevLogin is true.
-        app.MapPost("/auth/dev", async (DevLoginRequest request, GameDb db, TokenService tokens) =>
+        // Development/test sign-in: no provider, just a name. Off unless Auth:DevLogin is
+        // true, and never on the public port (see AuthOptions.PublicPort).
+        app.MapPost("/auth/dev", async (DevLoginRequest request, HttpContext http, GameDb db, TokenService tokens) =>
         {
-            if (!options.DevLogin) return Results.NotFound();
+            if (!options.DevLoginAllowedOn(http.Connection.LocalPort)) return Results.NotFound();
             string name = (request.Name ?? "").Trim();
             if (name.Length is < 1 or > 40) return Results.BadRequest(new { error = "Name must be 1-40 characters." });
 
@@ -120,6 +121,17 @@ public sealed record LoginResponse(string Token, Guid AccountId, string DisplayN
 public sealed class AuthOptions
 {
     public bool DevLogin { get; set; }
+
+    /// <summary>
+    /// The port that faces the internet, if any. The hosted server listens on two ports:
+    /// one for the home network (dev sign-in allowed when DevLogin is on) and this one,
+    /// which only the public HTTPS proxy connects to, where dev sign-in is never allowed.
+    /// Anyone could type someone else's name into a dev sign-in.
+    /// </summary>
+    public int? PublicPort { get; set; }
+
+    /// <summary>Whether the name-only dev sign-in is allowed for a request that came in on this port.</summary>
+    public bool DevLoginAllowedOn(int localPort) => DevLogin && localPort != PublicPort;
     public ProviderKeys Discord { get; set; } = new();
     public ProviderKeys Google { get; set; } = new();
 

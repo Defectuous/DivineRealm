@@ -14,6 +14,7 @@ using DivineRealm.Server.Realms;
 using DivineRealm.Server.Storage;
 using DivineRealm.Sim.Definitions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -88,6 +89,18 @@ if (auth.Google.IsConfigured)
 
 builder.Services.AddAuthorization();
 
+// Behind an HTTPS proxy (the public address), the proxy tells us the original scheme and
+// host in X-Forwarded-* headers. Sign-in needs them to build https:// callback URLs.
+// Only switch this on where a proxy really sits in front (the hosted server).
+bool behindProxy = builder.Configuration.GetValue<bool>("Server:TrustForwardedHeaders");
+if (behindProxy)
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+        options.KnownIPNetworks.Clear(); // the proxy reaches us through Docker's network
+        options.KnownProxies.Clear();
+    });
+
 // ---- Build and route ----
 WebApplication app = builder.Build();
 
@@ -100,6 +113,7 @@ using (IServiceScope scope = app.Services.CreateScope())
     else db.Database.Migrate();
 }
 
+if (behindProxy) app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseAuthorization();
 

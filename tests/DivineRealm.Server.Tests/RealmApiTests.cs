@@ -43,6 +43,17 @@ public class RealmApiTests : IDisposable
         Assert.False((bool)me["hasRealm"]!);
     }
 
+    [Theory]
+    [InlineData(true, null, 8080, true)]    // no public port configured: dev sign-in as set
+    [InlineData(true, 8081, 8080, true)]    // home-network port
+    [InlineData(true, 8081, 8081, false)]   // public port: never
+    [InlineData(false, null, 8080, false)]  // switched off
+    public void DevSignInIsNeverAllowedOnThePublicPort(bool devLogin, int? publicPort, int requestPort, bool allowed)
+    {
+        var options = new AuthOptions { DevLogin = devLogin, PublicPort = publicPort };
+        Assert.Equal(allowed, options.DevLoginAllowedOn(requestPort));
+    }
+
     [Fact]
     public async Task ProvidersListShowsWhatIsConfigured()
     {

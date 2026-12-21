@@ -22,7 +22,12 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
 
-ENV ASPNETCORE_URLS=http://+:8080
-EXPOSE 8080
+# Two ports: 8080 for the home network, 8081 for the public HTTPS proxy (no dev sign-in).
+ENV ASPNETCORE_HTTP_PORTS=8080;8081
+EXPOSE 8080 8081
+
+# Folder for the sign-in cookie keys, owned by the non-root "app" user, so a Docker
+# volume mounted here keeps them across restarts and updates.
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys && chown -R app:app /home/app/.aspnet
 USER app
 ENTRYPOINT ["dotnet", "DivineRealm.Server.dll"]

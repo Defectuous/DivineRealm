@@ -18,7 +18,9 @@
 #   JWT_KEY             secret for signing sign-in tokens (32+ characters), required
 #                       for the game server
 #   SERVER_BIND         where the game server listens: 127.0.0.1 (default) or 0.0.0.0
-#                       (your home network); port 5248
+#                       (your home network); port 5248. Port 5249 is the public port
+#                       (no dev sign-in) and is only open to this machine, for an HTTPS
+#                       proxy such as Tailscale Funnel.
 #   DEV_LOGIN           "true" allows the name-only dev sign-in (never on the internet)
 #   DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET / GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
 #                       real sign-in, when set up
@@ -53,12 +55,17 @@ services:
       Database__ConnectionString: Host=db;Port=5432;Database=divinerealm;Username=divinerealm;Password=${POSTGRES_PASSWORD:-divinerealm-dev}
       Jwt__Key: ${JWT_KEY:-}
       Auth__DevLogin: ${DEV_LOGIN:-false}
+      Auth__PublicPort: "8081"
+      Server__TrustForwardedHeaders: "true"
       Auth__Discord__ClientId: ${DISCORD_CLIENT_ID:-}
       Auth__Discord__ClientSecret: ${DISCORD_CLIENT_SECRET:-}
       Auth__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Auth__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
     ports:
       - "${SERVER_BIND:-127.0.0.1}:5248:8080"
+      - "127.0.0.1:5249:8081"
+    volumes:
+      - keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:
       db:
         condition: service_healthy
@@ -66,3 +73,4 @@ services:
 
 volumes:
   pgdata:
+  keys:
