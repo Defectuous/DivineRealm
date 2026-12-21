@@ -34,7 +34,12 @@ builder.Services.AddSingleton<GameData>(_ => GameDataLoader.LoadDefault()); // l
 builder.Services.AddScoped<RealmService>(); // "scoped" = a new one per request, like the DbContext
 
 string provider = builder.Configuration["Database:Provider"] ?? "Postgres";
-string connection = builder.Configuration["Database:ConnectionString"] ?? "";
+// Database:ConnectionStringName picks a named secret instead, e.g. "HomeServer" reads
+// ConnectionStrings:HomeServer from user secrets, so passwords stay out of the repo.
+string connection = builder.Configuration["Database:ConnectionStringName"] is { Length: > 0 } secretName
+    ? builder.Configuration.GetConnectionString(secretName)
+      ?? throw new InvalidOperationException($"Connection string \"{secretName}\" is not set (dotnet user-secrets set \"ConnectionStrings:{secretName}\" ...).")
+    : builder.Configuration["Database:ConnectionString"] ?? "";
 builder.Services.AddDbContext<GameDb>(options =>
 {
     if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase)) options.UseSqlite(connection);

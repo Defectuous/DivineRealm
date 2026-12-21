@@ -54,6 +54,41 @@ dotnet user-secrets --project src/DivineRealm.Server set "Auth:Discord:ClientSec
 
 **Google** works the same way: in the Google Cloud console create an OAuth client ID of type *Web application* with the redirect `http://localhost:5248/auth/callback/google`, and set `Auth:Google:ClientId` / `Auth:Google:ClientSecret`.
 
+### Use PostgreSQL instead of SQLite
+
+The real database is PostgreSQL 18, run with Docker using [docker-compose.yml](docker-compose.yml). The server creates and upgrades its tables itself on startup (EF Core migrations in `src/DivineRealm.Server/Storage/Migrations`).
+
+**On this computer** (needs Docker Desktop running):
+
+```bash
+docker compose up -d db                                                    # start PostgreSQL
+dotnet run --project src/DivineRealm.Server --launch-profile postgres      # server uses it
+```
+
+**On another machine, e.g. an Ubuntu home server** (needs only `docker.io` and `docker-compose-v2`):
+
+1. Copy `docker-compose.yml` to a folder there, e.g. `~/divinerealm`.
+2. Next to it, create a `.env` file (`chmod 600`) with a long random password, and let other computers on your network connect:
+   ```
+   POSTGRES_PASSWORD=...
+   DB_BIND=0.0.0.0
+   ```
+3. Start it there: `docker compose up -d db`
+4. On your PC, store the connection string as a user secret (outside the repo), then run the `homeserver` profile:
+   ```bash
+   dotnet user-secrets --project src/DivineRealm.Server set "ConnectionStrings:HomeServer" "Host=SERVER_IP;Port=5432;Database=divinerealm;Username=divinerealm;Password=..."
+   dotnet run --project src/DivineRealm.Server --launch-profile homeserver
+   ```
+
+Don't forward port 5432 on your router: the database should only be reachable from your own network.
+
+**Changing the database model** (the classes in `Storage/GameDb.cs`) needs a new migration; a test fails until you add one:
+
+```bash
+dotnet tool restore                                   # once: installs dotnet-ef for this repo
+dotnet ef migrations add SomeName --project src/DivineRealm.Server --output-dir Storage/Migrations
+```
+
 ### A first session
 
 ```
@@ -124,7 +159,7 @@ log                         what happened
 - **C# / .NET 10 (LTS)** everywhere
 - **Simulation:** a pure class library with no engine, UI or network code, shared by every other part of the project
 - **Client:** Godot 4.8 (.NET edition)
-- **Server:** ASP.NET Core minimal APIs + Entity Framework Core (PostgreSQL in production, SQLite in development and tests), sign-in with Discord/Google and JWT tokens. The server is authoritative for all shared state.
+- **Server:** ASP.NET Core minimal APIs + Entity Framework Core (PostgreSQL 18 in Docker; SQLite for quick development and tests), sign-in with Discord/Google and JWT tokens. The server is authoritative for all shared state.
 - **Tests:** xUnit
 - **Game data:** JSON files loaded with `System.Text.Json`, so balance can be tuned without recompiling
 - **Determinism:** randomness comes from our own seeded [PCG32](src/DivineRealm.Sim/Core/Pcg32.cs) generator, never `System.Random`, so the same seed gives the same realm on every platform. Coins and resources are integers (`long`).
@@ -232,7 +267,8 @@ Effects from talents, buildings in range and divine commands are added up per re
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.
   - [x] Game server: Discord/Google/dev sign-in, one realm per account, catch-up on access, all actions on the server
   - [x] Client online mode: start screen, sign-in through the browser, realm played through the server
-  - [ ] PostgreSQL setup, database migrations and hosting on the Ubuntu server
+  - [x] PostgreSQL 18 in Docker, EF Core migrations, database on the Ubuntu home server
+  - [ ] Game server hosted on the Ubuntu server too
 - [ ] **Phase 4: Marketplace and direct trading**
 - [ ] **Phase 5: Async raids and defense** with battle reports
 - [ ] **Phase 6: Pacts, alliances, vassals, declared wars**

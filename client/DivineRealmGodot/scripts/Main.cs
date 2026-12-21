@@ -426,8 +426,10 @@ public partial class Main : Control
     // signal into something you can await, so this waits for frames without blocking.
     private async void TakeScreenshotAndQuit(string path)
     {
-        // Wait until the screen is built (online that takes a server round trip), max ~20 s.
-        for (int i = 0; i < 1200 && !_readyForScreenshot; i++)
+        // Wait until the screen is built (online that takes server round trips), at most 30 s.
+        // Timed by the clock, not by frames: without vsync, frames can fly by at 1000/s.
+        ulong deadline = Time.GetTicksMsec() + 30_000;
+        while (!_readyForScreenshot && Time.GetTicksMsec() < deadline)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         for (int i = 0; i < 5; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);

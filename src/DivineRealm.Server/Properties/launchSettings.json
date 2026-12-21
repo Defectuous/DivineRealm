@@ -9,6 +9,28 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
+    },
+    "postgres": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5248",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Database__Provider": "Postgres",
+        "Database__ConnectionString": "Host=localhost;Port=5432;Database=divinerealm;Username=divinerealm;Password=divinerealm-dev"
+      }
+    },
+    "homeserver": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5248",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Database__Provider": "Postgres",
+        "Database__ConnectionStringName": "HomeServer"
+      }
     }
   }
 }
