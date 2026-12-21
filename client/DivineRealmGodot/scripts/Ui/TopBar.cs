@@ -66,13 +66,13 @@ public partial class TopBar : PanelContainer
         _speed = new OptionButton();
         foreach (var option in session.Data.Balance.SpeedOptions)
             _speed.AddItem($"x{option.Multiplier}"); // labels filled in by Refresh (costs can change)
-        _speed.TooltipText = "Faster time is paid with a share of each season's faith.";
+        _speed.TooltipText = "Faster time is paid with a share of each season's faith. Faster speeds unlock as your believers advance.";
         // An `async` lambda: it can await the server's answer without freezing the game.
         _speed.ItemSelected += async index =>
         {
             int multiplier = _session.Data.Balance.SpeedOptions[(int)index].Multiplier;
             if (!(await _session.Do(new GameAction.Speed(multiplier))).Success)
-                Refresh(); // refused (e.g. not enough coins): show the real speed again
+                Refresh(); // refused (e.g. not unlocked yet): show the real speed again
         };
         speedBox.AddChild(_speed);
         row.AddChild(speedBox);
@@ -101,7 +101,10 @@ public partial class TopBar : PanelContainer
         _believers.Text = $"{Fmt.Num(realm.TotalPopulation)}  {_session.Data.Stage(realm.HighestStage).Name}";
         List<SpeedOptionDef> options = _session.Data.Balance.SpeedOptions;
         for (int i = 0; i < options.Count; i++)
+        {
             _speed.SetItemText(i, $"x{options[i].Multiplier}  {TimeController.SpeedCostText(realm, _session.Data, options[i])}");
+            _speed.SetItemDisabled(i, !TimeController.IsUnlocked(realm, _session.Data, options[i])); // greyed out until unlocked
+        }
         // Selecting from code doesn't fire ItemSelected, so this can't loop.
         _speed.Selected = _session.Data.Balance.SpeedOptions.FindIndex(o => o.Multiplier == realm.SpeedMultiplier);
         UpdateCountdown();

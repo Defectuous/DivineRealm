@@ -127,7 +127,7 @@ public partial class RealmPanel : ScrollContainer
             row.AddChild(formations);
             _army.AddChild(row);
         }
-        _army.AddChild(Kit.Label($"Total power {RealmStats.ArmyPower(realm, data):N0}. Raids and defense arrive in a later phase.", Kit.Dim, 12));
+        _army.AddChild(Kit.Label($"Total power {RealmStats.ArmyPower(realm, data):N0}. See the Rivals tab to raid NPC gods.", Kit.Dim, 12));
     }
 
     private string TalentText(RealmTalent talent) =>

@@ -64,30 +64,72 @@
   "civilConflictDeathRate": 0.05,
 
   // ---- Economy ----
-  "demigodFaithPerDay": 1000,
+  "demigodFaithPerDay": 300000000,
   "cardSellbackFraction": 0.5,
   "maxOfflineDays": 90,
   // Real minutes one season takes at x1. 15 → 96 seasons (24 realm years) per real day.
   "seasonRealMinutes": 15,
   // An offline catch-up runs at most this many seasons (fast speeds over long absences
-  // would otherwise take minutes to simulate). ~2.5 s of work, 5,000 realm years.
-  "maxCatchUpSeasons": 20000,
+  // would otherwise take minutes to simulate). ~6 s of work, 12,500 realm years (a day at x500).
+  "maxCatchUpSeasons": 50000,
   // Faster time is paid with faith: while a speed runs, this share of every season's
   // faith goes to keeping time fast instead of to your coins. It can never run you dry.
+  // Shares are about 1 - speed^-0.75: coins per REAL day grow only as speed^0.25 (x10 ≈ 1.8×,
+  // x500 ≈ 4.7×), so going faster mostly grows the realm faster. unlockStage: the age a
+  // settlement must reach before the speed can be chosen (the free start may use x10 early).
   "speedOptions": [
     { "multiplier": 1,   "faithShare": 0 },
-    { "multiplier": 2,   "faithShare": 0.1 },
-    { "multiplier": 5,   "faithShare": 0.25 },
-    { "multiplier": 10,  "faithShare": 0.4 },
-    { "multiplier": 50,  "faithShare": 0.6 },
-    { "multiplier": 100, "faithShare": 0.7 },
-    { "multiplier": 500, "faithShare": 0.8 },
+    { "multiplier": 2,   "faithShare": 0.4, "unlockStage": "Ancient" },
+    { "multiplier": 5,   "faithShare": 0.7, "unlockStage": "Mortal" },
+    { "multiplier": 10,  "faithShare": 0.82, "unlockStage": "Tier2" },
+    { "multiplier": 50,  "faithShare": 0.95, "unlockStage": "Tier4" },
+    { "multiplier": 100, "faithShare": 0.97, "unlockStage": "Tier6" },
+    { "multiplier": 500, "faithShare": 0.99, "unlockStage": "Tier8" },
   ],
   // New realms start at this speed, free until their first blessing (Ancient age).
   "freeStartSpeed": 10,
   // ---- Military ----
   "tierPowerMultipliers": [1.0, 1.8, 3.0, 5.0, 8.0],
   "soldierDeathRatePerYear": 0.04,
+  // Training stops while a settlement's soldiers are at least this share of its believers.
+  "maxSoldierShare": 0.1,
+  // Battles (raids by NPC gods and by you). Power ratio = attack ÷ defence, where defence =
+  // (soldiers in the region + reinforcementShare × soldiers elsewhere + militia) × walls/terrain.
+  // The ratio is nudged by the dice, then the first row of `outcomes` it reaches is the result.
+  "combat": {
+    "militiaPowerPerCapita": 0.02,
+    "reinforcementShare": 0.5,
+    "diceSpread": 0.3,
+    "outcomes": [
+      { "name": "Crushing victory", "minRatio": 3,    "attackerWins": true,  "attackerLossPct": 5,  "defenderLossPct": 60, "lootPct": 15, "populationLossPct": 8, "buildingLossChance": 0.25 },
+      { "name": "Victory",          "minRatio": 1.5,  "attackerWins": true,  "attackerLossPct": 15, "defenderLossPct": 40, "lootPct": 10, "populationLossPct": 5, "buildingLossChance": 0.15 },
+      { "name": "Narrow victory",   "minRatio": 1,    "attackerWins": true,  "attackerLossPct": 30, "defenderLossPct": 30, "lootPct": 5,  "populationLossPct": 3, "buildingLossChance": 0.05 },
+      { "name": "Repelled",         "minRatio": 0.67, "attackerWins": false, "attackerLossPct": 40, "defenderLossPct": 15, "lootPct": 0,  "populationLossPct": 0, "buildingLossChance": 0 },
+      { "name": "Rout",             "minRatio": 0,    "attackerWins": false, "attackerLossPct": 70, "defenderLossPct": 5,  "lootPct": 0,  "populationLossPct": 0, "buildingLossChance": 0 },
+    ],
+    // A world falls when it loses a battle and has fewer soldiers left than this share of the
+    // attacker's survivors. The winner takes fallenWorldCoinShare of its coins plus all its
+    // stored resources and cards. (Only NPC worlds can fall; a player's realm never does.)
+    "fallWhenDefendersBelowShare": 0.1,
+    "fallenWorldCoinShare": 0.5,
+    "reportsKept": 50,
+    // Newcomer shield: realms below this age can't be raided.
+    "raidableFromStage": "Mortal",
+  },
+  // NPC gods: computer rivals that play their own realms with the same actions as players,
+  // raid players (once they reach raidableFromStage) and can be raided and conquered.
+  "npcGods": {
+    "poolSize": 12,
+    "speedCaps": [2, 5, 5, 10, 10, 50, 100],
+    "militaryShareMin": 0.15,
+    "militaryShareMax": 0.5,
+    "titles": ["the Hungry", "the Iron", "the Restless", "of the Ashen Peaks", "the Grey", "the Thorned",
+               "of Many Eyes", "the Drowned", "the Gilded", "the Patient", "the Howling", "of the Long Night"],
+    "raidChancePerYear": 0.04,
+    "minHoursBetweenRaids": 3,
+    "raidPowerMin": 0.6,
+    "raidPowerMax": 1.2,
+  },
 
   // ---- Chronicle ----
   "chronicleLength": 300,

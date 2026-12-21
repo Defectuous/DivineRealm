@@ -30,8 +30,12 @@ public sealed record StageDef
     public required double KnowledgePerCapitaPerSeason { get; init; }
 
     // ---- Requirements to ADVANCE INTO this stage ----
-    /// <summary>Coins the god pays to bless a ready settlement into this stage (ascend command).</summary>
+    /// <summary>Minimum coins the god pays to bless a ready settlement into this stage (ascend command).
+    /// The real price is RealmStats.BlessingCost, which can be higher.</summary>
     public long AscensionCost { get; init; }
+    /// <summary>If above 0, a blessing costs at least this many days of the settlement's own
+    /// faith (see RealmStats.BlessingCost); AscensionCost is then the minimum price.</summary>
+    public double BlessingFaithDays { get; init; }
 
     /// <summary>The cost as players read it: "free" or "1,500 coins".</summary>
     public string AscensionCostText => AscensionCost == 0 ? "free" : $"{AscensionCost:N0} coins";
@@ -249,9 +253,12 @@ public sealed record EventDef
     public required string Message { get; init; }
 }
 
-/// <summary>A time speed, and the share of faith (0..1) it uses while running.</summary>
+/// <summary>A time speed, the share of faith (0..1) it uses while running, and the stage that unlocks it.</summary>
 public sealed record SpeedOptionDef
 {
     public required int Multiplier { get; init; }
     public required double FaithShare { get; init; }
+    /// <summary>The speed can be chosen once any settlement has reached this stage. Not `required`:
+    /// a missing value means Barbarian (always open). C# vs Python: like a dataclass field with a default.</summary>
+    public CivStage UnlockStage { get; init; } = CivStage.Barbarian;
 }

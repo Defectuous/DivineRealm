@@ -274,10 +274,12 @@ public partial class Main : Control
         _realmPanel = new RealmPanel(session);
         _tabs.AddChild(PadTab(_commands));
         _tabs.AddChild(PadTab(_realmPanel));
+        _tabs.AddChild(PadTab(new RivalsPanel(session)));
         _tabs.SetTabTitle(0, "Details");
         _tabs.SetTabTitle(1, "Shop");
         _tabs.SetTabTitle(3, "Commands");
         _tabs.SetTabTitle(4, "Realm");
+        _tabs.SetTabTitle(5, "Rivals");
         UpdateCardsTabTitle();
         session.Changed += UpdateCardsTabTitle;
 

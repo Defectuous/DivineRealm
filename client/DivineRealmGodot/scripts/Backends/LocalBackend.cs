@@ -83,6 +83,7 @@ public sealed class LocalBackend : IRealmBackend
         GameAction.Command a => GodActions.IssueCommand(_realm, _data, a.CommandId, a.TargetId),
         GameAction.Speed a => GodActions.SetSpeed(_realm, _data, a.Multiplier),
         GameAction.Formation a => GodActions.SetFormation(_realm, _data, a.UnitId, a.FormationId),
+        GameAction.Raid => new ActionResult(false, "Rival gods live on the server. Play online to raid them."),
         _ => throw new NotSupportedException(action.ToString()),
     };
 

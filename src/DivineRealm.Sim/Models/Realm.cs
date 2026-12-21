@@ -26,7 +26,8 @@ public sealed class Realm
     /// </summary>
     public int SaveVersion { get; set; } = CurrentSaveVersion;
     // 2: added Map and Region.Features. Version 1 saves still load; they get a map built on load.
-    public const int CurrentSaveVersion = 2;
+    // 3: added BattleReports and Npc. Older saves load with none.
+    public const int CurrentSaveVersion = 3;
 
     public required string Id { get; init; }
     public required string Name { get; set; }
@@ -67,6 +68,9 @@ public sealed class Realm
 
     public required RealmTalent Talent { get; init; }
 
+    /// <summary>Set for an NPC god's realm (how it plays); null for a player's.</summary>
+    public NpcProfile? Npc { get; set; }
+
     /// <summary>Rare second talent, unknown to the player until discovered. Usually null.</summary>
     public RealmTalent? HiddenTalent { get; init; }
 
@@ -100,6 +104,9 @@ public sealed class Realm
 
     /// <summary>Recent history, oldest first. Trimmed to BalanceDef.ChronicleLength.</summary>
     public List<ChronicleEntry> Chronicle { get; init; } = [];
+
+    /// <summary>Battles this realm fought, oldest first. Trimmed to CombatDef.ReportsKept.</summary>
+    public List<BattleReport> BattleReports { get; init; } = [];
 
     // ---- Helpers ----
 

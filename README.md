@@ -18,7 +18,7 @@ cd DivineRealm
 dotnet run --project src/DivineRealm.Cli
 ```
 
-Name your realm and you're its god. The realm is saved to `saves/realm.json` after every command. **Time runs in real time:** one season per 15 real minutes at x1, so 24 realm years pass per real day, even while the game is closed (up to 90 days or 20,000 seasons of absence are caught up). New realms start at a free x10 until their first blessing. Use `--save other.json` to keep a second realm.
+Name your realm and you're its god. The realm is saved to `saves/realm.json` after every command. **Time runs in real time:** one season per 15 real minutes at x1, so 24 realm years pass per real day, even while the game is closed (up to 90 days or 50,000 seasons of absence are caught up). New realms start at a free x10 until their first blessing; faster speeds unlock as your believers advance. Use `--save other.json` to keep a second realm.
 
 ### Or play in the Godot client
 
@@ -132,7 +132,7 @@ log                         what happened
 | `sell <id> [qty\|all]` | Sell resources (e.g. Moon Dew), or unused cards for half price |
 | `commands`, `command <id> [target]` | List / issue divine commands |
 | `formation <unit> <id>` | Change a unit's formation |
-| `speed [x]` | Show or set time speed (paid with a share of each season's faith; free up to x10 until the first blessing) |
+| `speed [x]` | Show or set time speed (paid with a share of each season's faith; faster speeds unlock with the ages; free up to x10 until the first blessing) |
 | `advance <years>` (`a`) | Sandbox: run years instantly |
 | `log [n]` | Recent history |
 | `save`, `quit` | Save; save and exit |
@@ -140,7 +140,7 @@ log                         what happened
 ### Tips
 
 - Faith depends on population, stage **and stability**: unhappy believers pray half-heartedly.
-- **Believers never advance on their own.** When a settlement meets a stage's requirements the chronicle says it `awaits your blessing`; then `ascend` it. The first blessing (Ancient) is free and Mortal costs 1,500; from Tier 1 (15,000) the price doubles every tier, up to 7.68M for Tier 10 and 15.36M for a Growth Road.
+- **Believers never advance on their own.** When a settlement meets a stage's requirements the chronicle says it `awaits your blessing`; then `ascend` it. The first blessing (Ancient) is free. After that a blessing costs **a number of days of that settlement's own faith** (3.6 days for Mortal, rising to 117 for Tier 10), so each age takes longer in real time however big the realm grows. Each stage also has a minimum price that doubles every tier (Mortal 1,500, Tier 1 15,000 … Tier 10 7.68M).
 - Reaching **Ancient** multiplies faith per believer by 100. Check `settlement s1` to see what's missing.
 - **Mortal** needs two settlements. `command found_city <region>` sends settlers to a neighbouring region.
 - Believers hunt for meat. A huge civilization can hunt species to extinction; `command ban_hunting <region>` protects them.
@@ -155,13 +155,15 @@ log                         what happened
 |---|---|
 | **Realm** | 100k–1M km²: a generated island of hexes with hills, mountains, lakes and rivers, and a climate (cold north, wet coasts). The land is split into regions; each takes its biome from its climate. Terrain gives bonuses: rivers, lakes and coast add food, hills and mountains add defence (tunable in `balance.json`). Each realm has a talent graded F–S and possibly a rare hidden talent. |
 | **Believers** | Tracked as settlement populations, not individuals. Settlements advance through civilization stages: Barbarian → Ancient → Mortal → Tier 1–10 → a Growth Road (Cultivation / Martial / Machine). |
-| **Faith economy** | Coins per day = Σ (population × faith per person at that stage). Each stage brings a big jump in faith. Demigod status unlocks at 1,000 coins/day. |
+| **Faith economy** | Coins per day = Σ (population × faith per person at that stage). Each stage brings a big jump in faith. Demigod status unlocks at 300 million coins/day of faith (around Tier 7). |
 | **Ecosystem** | Wild species (deer, bison, elk, boar, goats, fish, wolves, bears, lynx, crocodiles, ...) with predator/prey/grazing dynamics, carrying capacity, overgrazing and extinction. |
 | **Livestock** | Cultivated herds owned by settlements. They supply meat (less hunting needed) and products, and compete with wild grazers for plants. |
 | **Buildings & cards** | A catalog of items with prices and effects, defined in JSON. Buildings produce resources on realm-year timers or give buffs in a radius. |
 | **Divine commands** | Paid orders that believers follow ("focus on training", "don't hunt in X", "found a new city"). |
-| **Time** | At x1 a realm lives **24 years per real day**: 1 season = 15 real minutes (`seasonRealMinutes` in balance.json). Speeds up to x500; faster time is paid with a share of faith (x2 10% … x500 80%), so it can never run you dry. New realms get a free x10 until their first blessing. Offline time is caught up when the realm loads (capped at 90 days or 20,000 seasons). |
-| **Military & multiplayer** | Armies, raids against snapshots of other realms, battle reports, a marketplace, and pacts. These come in later phases. |
+| **Time** | At x1 a realm lives **24 years per real day**: 1 season = 15 real minutes (`seasonRealMinutes` in balance.json). Speeds up to x500, unlocked by age (x2 Ancient, x5 Mortal, x10 Tier 2, x50 Tier 4, x100 Tier 6, x500 Tier 8). Faster time is paid with a share of faith (x2 40% … x500 99%), so it never runs you dry: speed mostly grows the realm faster, while coins per real day rise only gently (x10 ≈ 1.8×, x500 ≈ 4.7×). New realms get a free x10 until their first blessing. Offline time is caught up when the realm loads (capped at 90 days or 50,000 seasons). A dedicated player reaches Tier 10 in about two months. |
+| **Military** | Training cards turn believers into soldiers (at most 10% of a town); gear and formations multiply their power. A region's defence = its soldiers + half of those elsewhere + a militia of its believers, times walls and terrain. |
+| **NPC gods** | Online, a public pool of 12 computer gods plays its own realms with the same actions as players (blessing, building, training, arming). Once your realm reaches Mortal they start raiding you, with forces sized to 60–120% of your defence (about one raid every few realm decades, at most one per 3 real hours). Raid them back from the **Rivals** tab: win to loot coins and resources; break a world (too few soldiers left) and it falls, giving you half its coins plus every resource and card it stored, while a newborn god takes its place. Battles roll seeded dice on the power ratio; both sides get a battle report. Losing costs soldiers, coins, believers and buildings in the raided region, but a player's realm never falls. |
+| **Multiplayer** | Raids between players, a marketplace, and pacts come in later phases. |
 
 ---
 
@@ -225,7 +227,7 @@ All game numbers live in [src/DivineRealm.Data/GameData/](src/DivineRealm.Data/G
 | File | Contents |
 |---|---|
 | `balance.json` | Global constants: starting coins, ecosystem rates, famine, disease, season length, speeds and their faith share, ... |
-| `stages.json` | Each civilization stage's faith, growth, housing, requirements and blessing cost |
+| `stages.json` | Each civilization stage's faith, growth, housing, requirements and blessing price (minimum and faith-days) |
 | `biomes.json`, `species.json`, `livestock.json` | Terrain, wildlife and cultivated animals |
 | `buildings.json`, `shop.json` | What can be built and what it costs |
 | `military.json`, `talents.json`, `commands.json`, `events.json`, `resources.json` | The rest |
@@ -235,6 +237,12 @@ Edit a file and run again; the build copies it over and the loader reports any m
 ```bash
 # 1,000 realm years, one CSV row per year (coins, faith, population, stage, every species, ...)
 dotnet run --project tools/BalanceRunner -- --years 1000 --seed 1 --strategy scripted --out balance.csv
+```
+
+To see how long the game takes in **real time**, run the pacing report. It plays the scripted god on several seeds and prints, for each age, the realm year, the real time and the coins per real day. `max` means a dedicated player who always uses the fastest unlocked speed:
+
+```bash
+dotnet run --project tools/BalanceRunner -c Release -- --pacing 1 --seeds 5 --years 250000 --speeds max,10
 ```
 
 `--strategy idle` lets the realm run with no god; `scripted` blesses ready settlements, keeps livestock, buys a standard set of buildings and founds cities. (An idle realm now stays Barbarian, since every stage needs the god.) `--dump 1` prints every region and the chronicle at the end. Open the CSV in a spreadsheet to chart it.
@@ -270,6 +278,7 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] BalanceRunner: a 1,000-year simulation with CSV export
   - [x] Balance pass: blessings required for every stage, livestock, more wildlife, Tier 1+ buildings, gear and training, 90-day offline cap
   - [x] Tiers 6–10, blessing costs doubling per tier, a wonder for each new tier
+  - [x] Pacing pass: speeds unlock by age, blessings priced in days of faith, Demigod around Tier 7 (`BalanceRunner --pacing 1`)
 - [x] **Phase 2: Godot single-player client**
   - [x] Project, real-time game loop, autosave, top bar, chronicle, new-realm screen
   - [x] Map view of regions and settlements, details panel, blessing (ascend) button
@@ -286,4 +295,8 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [ ] Discord/Google sign-in on the hosted server
 - [ ] **Phase 4: Marketplace and direct trading**
 - [ ] **Phase 5: Async raids and defense** with battle reports
+  - [x] Battle system (seeded dice, outcome table, losses, loot, ruins, fallen worlds) and battle reports
+  - [x] NPC gods: shared pool on the server, GodAi players, raids on players after Mortal, player raids, conquest and spoils (`BalanceRunner --npc 1` shows how they grow)
+  - [x] Client Rivals tab: scouting, choosing units, raiding, battle reports
+  - [ ] Raids between players
 - [ ] **Phase 6: Pacts, alliances, vassals, declared wars**

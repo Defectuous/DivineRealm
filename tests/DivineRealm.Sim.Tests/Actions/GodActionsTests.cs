@@ -4,6 +4,7 @@ using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Engine;
 using DivineRealm.Sim.Generation;
 using DivineRealm.Sim.Models;
+using DivineRealm.Sim.Time;
 
 namespace DivineRealm.Sim.Tests.Actions;
 
@@ -262,6 +263,35 @@ public class GodActionsTests
     }
 
     [Fact]
+    public void FasterSpeedsUnlockWithTheAges()
+    {
+        Realm realm = NewRealm();
+        Settlement s = realm.Settlements[0];
+
+        Assert.True(GodActions.SetSpeed(realm, Data, Data.Balance.FreeStartSpeed).Success); // the free start
+        Assert.False(GodActions.SetSpeed(realm, Data, 50).Success); // unlocks at Tier 4
+
+        s.Stage = Data.Balance.SpeedOptions.First(o => o.Multiplier == 50).UnlockStage;
+        Assert.True(GodActions.SetSpeed(realm, Data, 50).Success);
+        Assert.False(GodActions.SetSpeed(realm, Data, 500).Success); // still locked
+        Assert.Equal(50, realm.SpeedMultiplier);
+    }
+
+    [Fact]
+    public void TheFirstBlessingSlowsAFreeStartSpeedThatIsNotUnlockedYet()
+    {
+        Realm realm = NewRealm();
+        realm.SpeedMultiplier = Data.Balance.FreeStartSpeed;
+        Settlement s = MakeReadyForAncient(realm);
+
+        Assert.True(GodActions.Ascend(realm, Data, s.Id).Success);
+
+        Assert.Equal(TimeController.FastestUnlocked(realm, Data), realm.SpeedMultiplier);
+        Assert.True(realm.SpeedMultiplier < Data.Balance.FreeStartSpeed);
+        Assert.Contains(realm.Chronicle, e => e.Text.Contains("free fast start is over"));
+    }
+
+    [Fact]
     public void FormationsRespectStage()
     {
         Realm realm = NewRealm();
@@ -320,14 +350,36 @@ public class GodActionsTests
         Realm realm = NewRealm();
         Settlement s = MakeReadyForAncient(realm);
         s.Stage = CivStage.Ancient; // the next step (Mortal) costs coins
-        StageDef mortal = Data.Stage(CivStage.Mortal);
-        realm.Coins = mortal.AscensionCost - 1;
+        long cost = RealmStats.BlessingCost(realm, Data, s, CivStage.Mortal);
+        Assert.True(cost >= Data.Stage(CivStage.Mortal).AscensionCost); // the listed price is the minimum
+        realm.Coins = cost - 1;
 
         ActionResult result = GodActions.Ascend(realm, Data, s.Id);
 
         Assert.False(result.Success);
         Assert.Equal(CivStage.Ancient, s.Stage);
-        Assert.Equal(mortal.AscensionCost - 1, realm.Coins);
+        Assert.Equal(cost - 1, realm.Coins);
+    }
+
+    [Fact]
+    public void BlessingABiggerTownCostsMore()
+    {
+        Realm realm = NewRealm();
+        Settlement s = realm.Settlements[0];
+        s.Stage = CivStage.Tier3;
+        s.Stability = 1;
+
+        s.Population = 10;
+        long small = RealmStats.BlessingCost(realm, Data, s, CivStage.Tier4);
+        s.Population = 1_000_000;
+        long big = RealmStats.BlessingCost(realm, Data, s, CivStage.Tier4);
+
+        Assert.Equal(Data.Stage(CivStage.Tier4).AscensionCost, small); // a tiny town pays the minimum
+        Assert.True(big > small);
+        // A big town pays blessingFaithDays days of its own faith.
+        Modifiers mods = ModifierCalculator.Compute(realm, Data)[s.RegionId];
+        double faithDays = Data.Stage(CivStage.Tier4).BlessingFaithDays * RealmStats.SettlementFaithPerDay(s, Data, mods);
+        Assert.Equal((long)Math.Round(faithDays), big);
     }
 
     // ---------------------------------------------------------------- Livestock

@@ -3,11 +3,14 @@
 //
 // Usage:
 //   dotnet run --project tools/BalanceRunner -- [--years 1000] [--seed 1] [--strategy idle|scripted] [--out balance.csv]
+//   dotnet run --project tools/BalanceRunner -- --pacing 1 [--seeds 5] [--years 3000] [--speeds max,1,10]
+//     (real-time pacing per speed: see PacingReport.cs)
 
 using System.Globalization;
 using System.Text;
 using DivineRealm.Data;
 using DivineRealm.Sim.Actions;
+using DivineRealm.Sim.Ai;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Engine;
 using DivineRealm.Sim.Generation;
@@ -24,6 +27,19 @@ string strategyName = options.GetValueOrDefault("strategy", "scripted");
 string outPath = options.GetValueOrDefault("out", "balance.csv");
 
 GameData data = GameDataLoader.LoadDefault();
+
+if (options.ContainsKey("npc"))
+{
+    NpcReport.Run(data, int.Parse(options.GetValueOrDefault("seeds", "4")), int.Parse(options.GetValueOrDefault("years", "600")));
+    return;
+}
+
+if (options.ContainsKey("pacing"))
+{
+    int[] speeds = options.GetValueOrDefault("speeds", "max,1,10").Split(',').Select(s => s == "max" ? 0 : int.Parse(s)).ToArray();
+    PacingReport.Run(data, int.Parse(options.GetValueOrDefault("seeds", "5")), int.Parse(options.GetValueOrDefault("years", "3000")), speeds);
+    return; // C# vs Python: `return` in top-level code ends the program, like sys.exit(0)
+}
 Realm realm = RealmGenerator.Generate(data, seed, "Balance Realm", DateTimeOffset.UnixEpoch);
 IStrategy strategy = Strategies.Create(strategyName);
 
@@ -105,79 +121,13 @@ sealed class IdleStrategy : IStrategy
 }
 
 /// <summary>
-/// A simple, sensible god: sells resources, builds a standard set of buildings in
-/// every settled region as soon as it can afford them, and founds cities when a
-/// stage needs more settlements.
+/// A simple, sensible god with no army: the same GodAi the NPC gods use (see
+/// src/DivineRealm.Sim/Ai/GodAi.cs), with its war budget at zero.
 /// </summary>
 sealed class ScriptedStrategy : IStrategy
 {
-    // Buildings to have in every region with believers, in priority order.
-    private static readonly string[] PerRegion =
-    [
-        "berry_thicket", "shrine", "granary", "healer_hut", "school", "wheat_field", "temple", "library",
-        "orchard", "aqueduct", "observatory", "grand_cathedral", "university", "celestial_spire", "world_tree",
-        "sky_gardens", "hall_of_ancestors", "grand_archive", "divine_throne",
-    ];
-
-    // Livestock cards, best first; the first one a settlement can keep is used.
-    private static readonly string[] LivestockCards = ["cattle_herd", "pig_sty", "sheep_flock", "goat_herd"];
-
-    public void Act(Realm realm, GameData data)
-    {
-        // 0. Bless every settlement that is ready to advance.
-        foreach (Settlement s in realm.Settlements.ToList())
-            GodActions.Ascend(realm, data, s.Id);
-
-        // 1. Sell everything buildings and herds produced.
-        foreach ((string id, long amount) in realm.Inventory.Resources.ToList())
-            GodActions.Sell(realm, data, id, amount);
-
-        // 2. Build up each settled region.
-        List<string> settled = realm.Settlements.Select(s => s.RegionId).Distinct().ToList();
-        foreach (string regionId in settled)
-            foreach (string itemId in PerRegion)
-            {
-                string buildingId = data.ShopItemsById[itemId].GrantsId;
-                if (!realm.Buildings.Any(b => b.RegionId == regionId && b.BuildingId == buildingId))
-                    BuyAndPlace(realm, data, itemId, regionId);
-            }
-
-        // 2b. Keep each settlement's herds at least half full, so believers hunt less.
-        foreach (Settlement s in realm.Settlements.ToList())
-            foreach (string card in LivestockCards)
-            {
-                LivestockDef def = data.LivestockById[data.ShopItemsById[card].GrantsId];
-                Biome biome = realm.FindRegion(s.RegionId)!.Biome;
-                if (!def.Biomes.Contains(biome) || s.Stage < def.MinStage) continue;
-                double herd = realm.Herds.Where(h => h.SettlementId == s.Id && h.LivestockId == def.Id).Sum(h => h.Count);
-                if (herd < s.Population * def.HeadsPerPerson * 0.5)
-                    BuyAndPlace(realm, data, card, s.Id);
-                break;
-            }
-
-        // 3. One Moon Pool, for the dew.
-        if (settled.Count > 0 && !realm.Buildings.Any(b => b.BuildingId == "moon_pool"))
-            BuyAndPlace(realm, data, "moon_pool", settled[0]);
-
-        // 4. Found a city when the next stage needs more settlements.
-        Settlement? biggest = realm.Settlements.MaxBy(s => s.Population);
-        if (biggest is null) return;
-        bool needsSettlements = ExpansionSystem.MissingRequirements(realm, data, biggest)
-            .Any(m => m.StartsWith("settlements in realm"));
-        if (needsSettlements)
-        {
-            Region home = realm.FindRegion(biggest.RegionId)!;
-            string? empty = home.NeighborIds.FirstOrDefault(id => realm.Settlements.All(s => s.RegionId != id));
-            if (empty is not null)
-                GodActions.IssueCommand(realm, data, "found_city", empty);
-        }
-    }
-
-    private static void BuyAndPlace(Realm realm, GameData data, string itemId, string target)
-    {
-        if (GodActions.Buy(realm, data, itemId).Success)
-            GodActions.Place(realm, data, itemId, target);
-    }
+    private readonly GodAi _ai = new(militaryShare: 0);
+    public void Act(Realm realm, GameData data) => _ai.Act(realm, data);
 }
 
 static class Strategies

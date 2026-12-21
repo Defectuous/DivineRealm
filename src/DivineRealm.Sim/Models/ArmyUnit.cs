@@ -31,4 +31,8 @@ public sealed class ArmyUnit
 
     /// <summary>Settlement that trains and feeds this unit, or null if it has none.</summary>
     public string? HomeSettlementId { get; set; }
+
+    /// <summary>Set while this unit is a raiding party split off another unit; it rejoins
+    /// that unit after the battle (see NpcGods.Regroup).</summary>
+    public string? DetachedFromId { get; set; }
 }

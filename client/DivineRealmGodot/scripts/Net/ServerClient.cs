@@ -65,6 +65,7 @@ public sealed class ServerClient : IDisposable
     public Task<JsonNode> GetRealmAsync() => SendAsync(HttpMethod.Get, "api/realm");
     public Task<JsonNode> CreateRealmAsync(string name) => SendAsync(HttpMethod.Post, "api/realm", new { name });
     public Task<JsonNode> ActAsync(string action, object body) => SendAsync(HttpMethod.Post, $"api/realm/{action}", body);
+    public Task<JsonNode> GetRivalsAsync() => SendAsync(HttpMethod.Get, "api/rivals");
 
     private async Task<JsonNode> SendAsync(HttpMethod method, string path, object? body = null)
     {

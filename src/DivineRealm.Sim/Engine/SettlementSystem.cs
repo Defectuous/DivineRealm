@@ -161,6 +161,9 @@ public static class SettlementSystem
 
     private static void Recruit(TickContext ctx, Settlement s, TrainingDef training, Modifiers mods)
     {
+        // A settlement can't spare more than a share of its people for war.
+        if ((UnitOf(ctx.Realm, s)?.Count ?? 0) >= s.Population * ctx.Balance.MaxSoldierShare) return;
+
         double rate = training.RecruitRatePerYear / Realm.TicksPerYear * mods.Multiplier(EffectType.RecruitRatePct);
         s.RecruitProgress += s.Population * rate;
         int recruits = (int)Math.Floor(s.RecruitProgress);

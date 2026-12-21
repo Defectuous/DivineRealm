@@ -202,7 +202,7 @@ internal sealed class Game
             CivStage? ready = ExpansionSystem.NextStage(_realm, s);
             if (ready is null || ExpansionSystem.MissingRequirements(_realm, _data, s).Count > 0) continue;
             StageDef stage = _data.Stage(ready.Value);
-            Ui.Line($"\n✦ {s.Name} is ready for the {stage.Name} age. Bless it: ascend {s.Id}  ({stage.AscensionCostText})", ConsoleColor.Magenta);
+            Ui.Line($"\n✦ {s.Name} is ready for the {stage.Name} age. Bless it: ascend {s.Id}  ({RealmStats.BlessingCostText(_realm, _data, s, ready.Value)})", ConsoleColor.Magenta);
             anyReady = true;
         }
         if (anyReady) return;
@@ -316,8 +316,8 @@ internal sealed class Game
         List<string> missing = ExpansionSystem.MissingRequirements(_realm, _data, s);
         if (next is null) Ui.Dim($"\n{missing.FirstOrDefault()}");
         else if (missing.Count == 0)
-            Ui.Line($"\n✦ Ready for the {_data.Stage(next.Value).Name} age. Bless it: ascend {s.Id}  ({_data.Stage(next.Value).AscensionCostText})", ConsoleColor.Magenta);
-        else Ui.Info($"\nTo become {_data.Stage(next.Value).Name}: {string.Join("; ", missing)}, then your blessing ({_data.Stage(next.Value).AscensionCostText})");
+            Ui.Line($"\n✦ Ready for the {_data.Stage(next.Value).Name} age. Bless it: ascend {s.Id}  ({RealmStats.BlessingCostText(_realm, _data, s, next.Value)})", ConsoleColor.Magenta);
+        else Ui.Info($"\nTo become {_data.Stage(next.Value).Name}: {string.Join("; ", missing)}, then your blessing ({RealmStats.BlessingCostText(_realm, _data, s, next.Value)})");
     }
 
     private void Ascend(string[] args)

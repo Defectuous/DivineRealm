@@ -77,7 +77,7 @@ public static class ExpansionSystem
 
         s.AscensionAnnounced = true;
         StageDef stage = ctx.Data.Stage(next.Value);
-        ctx.Log($"{s.Name} is ready to enter the {stage.Name} age and awaits your blessing (ascend {s.Id}, {stage.AscensionCostText}).");
+        ctx.Log($"{s.Name} is ready to enter the {stage.Name} age and awaits your blessing (ascend {s.Id}, {RealmStats.BlessingCostText(ctx.Realm, ctx.Data, s, next.Value)}).");
     }
 
     /// <summary>Moves a settlement into its next stage. Called by the god's ascend action.</summary>

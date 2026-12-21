@@ -72,6 +72,59 @@ namespace DivineRealm.Server.Storage.Migrations
                     b.ToTable("ExternalLogins");
                 });
 
+            modelBuilder.Entity("DivineRealm.Server.Storage.NpcRealmRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("Aggression")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("AttackPower")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("DefencePower")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid?>("FallenToAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("FallenUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
+
+                    b.Property<int>("Soldiers")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StateJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FallenUtc");
+
+                    b.ToTable("NpcRealms");
+                });
+
             modelBuilder.Entity("DivineRealm.Server.Storage.RealmRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -80,6 +133,9 @@ namespace DivineRealm.Server.Storage.Migrations
 
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastRaidedUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
                         .IsRequired()

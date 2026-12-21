@@ -157,6 +157,18 @@ public sealed class GameSession
         Changed?.Invoke();
     }
 
+    /// <summary>The rival NPC gods (online only; null offline or if the server can't be reached).</summary>
+    public async Task<List<RivalView>?> RivalsAsync()
+    {
+        if (_backend is not OnlineBackend online) return null;
+        try { return await online.RivalsAsync(); }
+        catch (ServerException ex)
+        {
+            ConnectionProblem?.Invoke(ex.Message);
+            return null;
+        }
+    }
+
     /// <summary>True when the sandbox (skip years) is allowed: offline only.</summary>
     public bool CanUseSandbox => _backend is LocalBackend;
 

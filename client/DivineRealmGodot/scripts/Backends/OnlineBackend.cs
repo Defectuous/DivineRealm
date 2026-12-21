@@ -12,6 +12,9 @@ namespace DivineRealm.Client.Backends;
 /// carries the whole up-to-date realm, which replaces our copy. The client never
 /// simulates anything that counts.
 /// </summary>
+/// <summary>A rival NPC god as the server's scouts report it (powers rounded).</summary>
+public sealed record RivalView(Guid Id, string Name, string Age, int Soldiers, double AttackPower, double DefencePower, bool CanBeRaided);
+
 public sealed class OnlineBackend(ServerClient server) : IRealmBackend
 {
     public bool IsOnline => true;
@@ -47,9 +50,19 @@ public sealed class OnlineBackend(ServerClient server) : IRealmBackend
             GameAction.Command a => ("command", new { commandId = a.CommandId, targetId = a.TargetId }),
             GameAction.Speed a => ("speed", new { multiplier = a.Multiplier }),
             GameAction.Formation a => ("formation", new { unitId = a.UnitId, formationId = a.FormationId }),
+            GameAction.Raid a => ("raid", new { npcId = a.NpcId, unitIds = a.UnitIds }),
             _ => throw new NotSupportedException(action.ToString()),
         };
         return Parse(await server.ActAsync(path, body));
+    }
+
+    /// <summary>The NPC gods in the server's public pool, as scouts see them.</summary>
+    public async Task<List<RivalView>> RivalsAsync()
+    {
+        JsonNode list = await server.GetRivalsAsync();
+        return list.AsArray().Select(r => new RivalView(
+            Guid.Parse((string)r!["id"]!), (string)r["name"]!, (string)r["age"]!, (int)r["soldiers"]!,
+            (double)r["attackPower"]!, (double)r["defencePower"]!, (bool)r["canBeRaided"]!)).ToList();
     }
 
     /// <summary>Turns the server's JSON envelope into a BackendReply.</summary>

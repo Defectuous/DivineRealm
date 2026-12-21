@@ -10,6 +10,7 @@
 
 using DivineRealm.Data;
 using DivineRealm.Server.Auth;
+using DivineRealm.Server.Npcs;
 using DivineRealm.Server.Realms;
 using DivineRealm.Server.Storage;
 using DivineRealm.Sim.Definitions;
@@ -33,6 +34,10 @@ builder.Services.AddSingleton(TimeProvider.System); // tests swap in a fake cloc
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<GameData>(_ => GameDataLoader.LoadDefault()); // loaded once, shared
 builder.Services.AddScoped<RealmService>(); // "scoped" = a new one per request, like the DbContext
+// NPC gods: the shared pool of computer rivals, kept alive by a background worker.
+builder.Services.AddSingleton(builder.Configuration.GetSection("Npc").Get<NpcOptions>() ?? new NpcOptions());
+builder.Services.AddScoped<NpcPoolService>();
+builder.Services.AddHostedService<NpcPoolWorker>();
 
 string provider = builder.Configuration["Database:Provider"] ?? "Postgres";
 // Database:ConnectionStringName picks a named secret instead, e.g. "HomeServer" reads

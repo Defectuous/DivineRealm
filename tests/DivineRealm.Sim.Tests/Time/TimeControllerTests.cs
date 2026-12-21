@@ -68,7 +68,7 @@ public class TimeControllerTests
         double slowEarned = slow.Coins + slow.CoinFraction, fastEarned = fast.Coins + fast.CoinFraction;
         double startCoins = Data.Balance.StartingCoins;
         Assert.Equal((slowEarned - startCoins) * (1 - share), fastEarned - startCoins, precision: 3);
-        Assert.False(fastResult.SpeedDropped); // speed can't run out any more
+        Assert.False(fastResult.SpeedDropped); // x2 is unlocked at Ancient
     }
 
     [Fact]
@@ -98,6 +98,7 @@ public class TimeControllerTests
     public void LongFastCatchUpsAreCappedInSeasons()
     {
         Realm realm = NewRealm();
+        realm.Settlements[0].Stage = Data.Balance.SpeedOptions.First(o => o.Multiplier == 500).UnlockStage;
         realm.SpeedMultiplier = 500;
 
         CatchUpResult result = TimeController.CatchUp(realm, Data, Start.AddDays(3));
@@ -105,6 +106,19 @@ public class TimeControllerTests
         Assert.True(result.Capped);
         Assert.Equal(Data.Balance.MaxCatchUpSeasons, result.Ticks);
         Assert.Equal(Start.AddDays(3), realm.LastSimulatedUtc); // the skipped time is gone, not owed
+    }
+
+    [Fact]
+    public void ASpeedThatIsNotUnlockedIsSlowedBeforeCatchingUp()
+    {
+        Realm realm = NewRealm();
+        realm.SpeedMultiplier = 500; // e.g. from an old save; a new realm hasn't unlocked it
+
+        CatchUpResult result = TimeController.CatchUp(realm, Data, Start.AddHours(1));
+
+        Assert.True(result.SpeedDropped);
+        Assert.Equal(Data.Balance.FreeStartSpeed, realm.SpeedMultiplier); // the free start's speed
+        Assert.Equal((long)(60 / SeasonMinutes * Data.Balance.FreeStartSpeed), result.Ticks);
     }
 
     [Fact]

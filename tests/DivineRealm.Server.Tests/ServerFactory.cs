@@ -28,6 +28,8 @@ public sealed class ServerFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:ConnectionString", $"Data Source={_dbPath}");
         builder.UseSetting("Jwt:Key", "test-key-test-key-test-key-test-key-0123456789");
         builder.UseSetting("Auth:DevLogin", "true");
+        builder.UseSetting("Npc:Enabled", "false");      // tests fill the NPC pool themselves
+        builder.UseSetting("Npc:PreAgeDaysMax", "0");    // and newborn gods start at once
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
 

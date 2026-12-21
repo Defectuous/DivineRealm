@@ -181,20 +181,21 @@ public class RealmApiTests : IDisposable
     }
 
     [Fact]
-    public async Task SpeedAboveTheFreeStartUsesAShareOfFaith()
+    public async Task SpeedsAboveTheFreeStartAreLockedForANewRealm()
     {
         HttpClient client = await _server.SignedInClient("Zeus");
         await CreateRealm(client);
 
-        // x50 is above the free fast start (x10), so a share of faith keeps it running.
+        // x50 unlocks at a later age, so the server refuses it and the free x10 keeps running.
         JsonNode set = await Json(await client.PostAsJsonAsync("/api/realm/speed", new { multiplier = 50 }));
-        Assert.True((bool)set["result"]!["success"]!, (string?)set["result"]!["message"]);
+        Assert.False((bool)set["result"]!["success"]!);
+        Assert.Contains("unlocks", (string?)set["result"]!["message"]);
 
-        _server.Clock.Advance(TimeSpan.FromMinutes(30)); // 2 seasons × 50 = 100 seasons
+        _server.Clock.Advance(TimeSpan.FromMinutes(30)); // 2 seasons × 10 = 20 seasons
         JsonNode loaded = await Json(await client.GetAsync("/api/realm"));
 
-        Assert.Equal(100, (long)loaded["catchUp"]!["ticks"]!);
-        Assert.True((long)loaded["catchUp"]!["speedCost"]! > 0, "x50 should use some faith");
-        Assert.Equal(50, (int)loaded["realm"]!["speedMultiplier"]!); // never drops: it can't run out
+        Assert.Equal(20, (long)loaded["catchUp"]!["ticks"]!);
+        Assert.Equal(0, (long)loaded["catchUp"]!["speedCost"]!); // the free start costs nothing
+        Assert.Equal(10, (int)loaded["realm"]!["speedMultiplier"]!);
     }
 }

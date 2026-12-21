@@ -149,6 +149,14 @@ public sealed class GameData
         if (b.SpeedOptions.Any(o => o.Multiplier < 1 || o.FaithShare < 0 || o.FaithShare >= 1)) errors.Add("balance: speed options need multiplier >= 1 and 0 <= faithShare < 1");
         if (b.SeasonRealMinutes <= 0) errors.Add("balance: seasonRealMinutes must be > 0");
         if (b.SpeedOptions.All(o => o.Multiplier != 1)) errors.Add("balance: speed options need x1");
+        CombatDef combat = b.Combat;
+        if (combat.Outcomes.Count == 0) errors.Add("balance: combat.outcomes is empty");
+        if (combat.Outcomes.Count > 0 && combat.Outcomes.Min(o => o.MinRatio) > 0) errors.Add("balance: combat.outcomes needs a row with minRatio 0 (the worst result)");
+        foreach (BattleOutcomeDef o in combat.Outcomes)
+            if (new[] { o.AttackerLossPct, o.DefenderLossPct, o.LootPct, o.PopulationLossPct }.Any(p => p < 0 || p > 100) || o.BuildingLossChance is < 0 or > 1)
+                errors.Add($"balance: combat outcome '{o.Name}' has a percentage outside 0-100 (or a chance outside 0-1)");
+        if (combat.DiceSpread < 0 || combat.ReinforcementShare is < 0 or > 1 || combat.FallenWorldCoinShare is < 0 or > 1 || combat.ReportsKept < 1)
+            errors.Add("balance: combat has a value out of range");
 
         // --- Species ---
         foreach (SpeciesDef s in Species)

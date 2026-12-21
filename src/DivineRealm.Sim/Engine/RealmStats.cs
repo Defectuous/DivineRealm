@@ -29,6 +29,28 @@ public static class RealmStats
         * data.Balance.TicksPerRealDay / Realm.FaithSeasonsPerDay; // stage faith is per 24 seasons; a real day may hold more
 
     /// <summary>
+    /// What blessing a settlement into a stage costs: the stage's listed price, or
+    /// <see cref="StageDef.BlessingFaithDays"/> days of that settlement's own faith (at x1),
+    /// whichever is larger. So a big, devout town costs more to bless than a small one, and
+    /// each age takes about the same real time however large the realm has grown.
+    /// </summary>
+    public static long BlessingCost(Realm realm, GameData data, Settlement s, CivStage stage)
+    {
+        StageDef def = data.Stage(stage);
+        if (def.BlessingFaithDays <= 0) return def.AscensionCost;
+        var mods = ModifierCalculator.Compute(realm, data); // per-region modifiers
+        double faithDays = def.BlessingFaithDays * SettlementFaithPerDay(s, data, mods[s.RegionId]);
+        return Math.Max(def.AscensionCost, (long)Math.Round(faithDays));
+    }
+
+    /// <summary>The blessing price for menus: "free" or "1,234 coins".</summary>
+    public static string BlessingCostText(Realm realm, GameData data, Settlement s, CivStage stage)
+    {
+        long cost = BlessingCost(realm, data, s, stage);
+        return cost == 0 ? "free" : $"{cost:N0} coins";
+    }
+
+    /// <summary>
     /// The share of faith (0..1) that keeps the realm's current speed running. Zero at x1,
     /// and zero during the free fast start: a realm with no blessed settlement yet, at or
     /// below the free start speed.

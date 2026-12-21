@@ -17,4 +17,6 @@ public abstract record GameAction
     public sealed record Command(string CommandId, string? TargetId) : GameAction;
     public sealed record Speed(int Multiplier) : GameAction;
     public sealed record Formation(string UnitId, string FormationId) : GameAction;
+    /// <summary>Attack an NPC god (online only) with these army units.</summary>
+    public sealed record Raid(Guid NpcId, IReadOnlyList<string> UnitIds) : GameAction;
 }

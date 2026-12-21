@@ -87,9 +87,81 @@ public sealed record BalanceDef
     /// <summary>Power multiplier per unit tier; index 0 = tier 1.</summary>
     public required List<double> TierPowerMultipliers { get; init; }
     public required double SoldierDeathRatePerYear { get; init; }
+    /// <summary>A settlement stops recruiting once its soldiers reach this share of its believers.</summary>
+    public required double MaxSoldierShare { get; init; }
+    /// <summary>Battles, raids and fallen worlds (see Combat/BattleSystem.cs).</summary>
+    public required CombatDef Combat { get; init; }
+    /// <summary>The pool of NPC gods (see Ai/NpcGods.cs).</summary>
+    public required NpcGodsDef NpcGods { get; init; }
 
     // ---- Chronicle ----
     public required int ChronicleLength { get; init; }
+}
+
+/// <summary>NPC gods: how many, how they play, and how often they raid players.</summary>
+public sealed record NpcGodsDef
+{
+    /// <summary>NPC worlds kept in the pool; a fallen one is replaced by a newborn god.</summary>
+    public required int PoolSize { get; init; }
+    /// <summary>Each new NPC god picks one of these as the fastest speed it will use.</summary>
+    public required List<int> SpeedCaps { get; init; }
+    public required double MilitaryShareMin { get; init; }
+    public required double MilitaryShareMax { get; init; }
+    public required List<string> Titles { get; init; }
+    /// <summary>Chance per realm year (of the player's realm) that a rival raids, at aggression 1.</summary>
+    public required double RaidChancePerYear { get; init; }
+    /// <summary>At most one NPC raid on a player per this many real hours.</summary>
+    public required double MinHoursBetweenRaids { get; init; }
+    /// <summary>A raiding party is sized to this range of the target's defence (×0.6 .. ×1.2),
+    /// so early raids are beatable and teach the player to defend.</summary>
+    public required double RaidPowerMin { get; init; }
+    public required double RaidPowerMax { get; init; }
+}
+
+/// <summary>How battles are fought and what they cost. In balance.json under "combat".</summary>
+public sealed record CombatDef
+{
+    /// <summary>Every believer in the attacked region fights as this much power (a militia),
+    /// so a realm with no army isn't defenceless.</summary>
+    public required double MilitiaPowerPerCapita { get; init; }
+    /// <summary>Units stationed in other regions rush in at this share of their power.</summary>
+    public required double ReinforcementShare { get; init; }
+    /// <summary>The dice: the power ratio is multiplied by a random factor between
+    /// 1/(1+DiceSpread) and 1+DiceSpread (evenly on a log scale), so upsets can happen.</summary>
+    public required double DiceSpread { get; init; }
+    /// <summary>Possible results, checked from the highest MinRatio down.</summary>
+    public required List<BattleOutcomeDef> Outcomes { get; init; }
+    /// <summary>When a world falls, the winner takes this share of its coins (and all its
+    /// stored resources and cards).</summary>
+    public required double FallenWorldCoinShare { get; init; }
+    /// <summary>Battle reports each realm keeps (oldest dropped first).</summary>
+    public required int ReportsKept { get; init; }
+    /// <summary>A world falls when it loses a battle and its soldiers left are fewer than this
+    /// share of the attacker's surviving soldiers: it can no longer resist.</summary>
+    public required double FallWhenDefendersBelowShare { get; init; }
+    /// <summary>Realms below this stage can't be raided (or raid): a newcomer shield.</summary>
+    public required Models.CivStage RaidableFromStage { get; init; }
+}
+
+/// <summary>
+/// One row of the battle outcome table. The first row (highest MinRatio) whose MinRatio
+/// is at most the rolled power ratio (attack ÷ defence) is the result.
+/// Losses are percentages of the soldiers that fought; the rest only apply when the
+/// attacker wins, to the attacked region.
+/// </summary>
+public sealed record BattleOutcomeDef
+{
+    public required string Name { get; init; }
+    public required double MinRatio { get; init; }
+    public required bool AttackerWins { get; init; }
+    public required double AttackerLossPct { get; init; }
+    public required double DefenderLossPct { get; init; }
+    /// <summary>Share of the defender's coins and stored resources carried off.</summary>
+    public required double LootPct { get; init; }
+    /// <summary>Share of the believers in the attacked region killed.</summary>
+    public required double PopulationLossPct { get; init; }
+    /// <summary>Chance (0..1) that each building in the attacked region is destroyed.</summary>
+    public required double BuildingLossChance { get; init; }
 }
 
 /// <summary>

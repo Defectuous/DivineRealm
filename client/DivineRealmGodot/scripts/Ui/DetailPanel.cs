@@ -109,6 +109,9 @@ public partial class DetailPanel : PanelContainer
         else
         {
             StageDef stage = data.Stage(next.Value);
+            // The price grows with the town's faith, so it is worked out for this town now.
+            long cost = RealmStats.BlessingCost(realm, data, s, next.Value);
+            string costText = cost == 0 ? "free" : $"{cost:N0} coins";
             if (missing.Count == 0)
             {
                 t.Line($"Ready for the {stage.Name} age. It awaits your blessing.", Kit.Blessing);
@@ -117,12 +120,12 @@ public partial class DetailPanel : PanelContainer
             {
                 t.Line($"To become {stage.Name}:", Kit.Text);
                 foreach (string m in missing) t.Line($"  • {m}", Kit.Dim);
-                t.Line($"  • then your blessing ({stage.AscensionCostText})", Kit.Dim);
+                t.Line($"  • then your blessing ({costText})", Kit.Dim);
             }
 
             _ascend.Visible = true;
-            _ascend.Disabled = missing.Count > 0 || realm.Coins < stage.AscensionCost;
-            _ascend.Text = $"Bless into the {stage.Name} age ({stage.AscensionCostText})";
+            _ascend.Disabled = missing.Count > 0 || realm.Coins < cost;
+            _ascend.Text = $"Bless into the {stage.Name} age ({costText})";
         }
         _body.Text = t.ToString();
     }

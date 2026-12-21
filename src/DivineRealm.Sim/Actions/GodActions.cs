@@ -2,6 +2,7 @@ using DivineRealm.Sim.Core;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Engine;
 using DivineRealm.Sim.Models;
+using DivineRealm.Sim.Time;
 
 namespace DivineRealm.Sim.Actions;
 
@@ -199,20 +200,27 @@ public static class GodActions
         List<string> missing = ExpansionSystem.MissingRequirements(realm, data, s);
         if (missing.Count > 0)
             return ActionResult.Fail($"{s.Name} isn't ready for the {stage.Name} age: {string.Join("; ", missing)}.");
-        if (realm.Coins < stage.AscensionCost)
-            return ActionResult.Fail($"Blessing {s.Name} into the {stage.Name} age costs {stage.AscensionCost:N0} coins; you have {realm.Coins:N0}.");
+        long cost = RealmStats.BlessingCost(realm, data, s, next.Value);
+        if (realm.Coins < cost)
+            return ActionResult.Fail($"Blessing {s.Name} into the {stage.Name} age costs {cost:N0} coins; you have {realm.Coins:N0}.");
 
         bool wasFreeStart = RealmStats.InFreeStart(realm, data) && realm.SpeedMultiplier > 1;
-        realm.Coins -= stage.AscensionCost;
+        realm.Coins -= cost;
         WithContext(realm, data, ctx => ExpansionSystem.Advance(ctx, s, next.Value));
 
-        // The first blessing ends the free fast start: say what speed costs from now on.
+        // The first blessing ends the free fast start: slow down if that speed isn't unlocked
+        // yet, and say what speed costs from now on.
         if (wasFreeStart && !RealmStats.InFreeStart(realm, data))
+        {
+            bool slowed = TimeController.EnforceSpeedLock(realm, data);
+            double share = RealmStats.SpeedFaithShare(realm, data);
+            string how = slowed ? $"Time now flows at x{realm.SpeedMultiplier}" : $"Time keeps flowing at x{realm.SpeedMultiplier}";
+            string costNote = share > 0 ? $", kept running by {share:P0} of your believers' faith" : "";
             realm.AddChronicle(
-                $"Your free fast start is over. Time keeps flowing at x{realm.SpeedMultiplier}, now kept running by "
-                + $"{RealmStats.SpeedFaithShare(realm, data):P0} of your believers' faith. Change the speed any time.",
+                $"Your free fast start is over. {how}{costNote}. Faster speeds unlock as your believers advance.",
                 data.Balance.ChronicleLength);
-        return ActionResult.Ok($"{s.Name} has entered the {stage.Name} age! ({(stage.AscensionCost == 0 ? "free blessing" : $"−{stage.AscensionCost:N0} coins")})");
+        }
+        return ActionResult.Ok($"{s.Name} has entered the {stage.Name} age! ({(cost == 0 ? "free blessing" : $"−{cost:N0} coins")})");
     }
 
     // ---------------------------------------------------------------- Divine commands
@@ -326,6 +334,8 @@ public static class GodActions
         SpeedOptionDef? option = data.Balance.SpeedOptions.FirstOrDefault(o => o.Multiplier == multiplier);
         if (option is null)
             return ActionResult.Fail($"Speed must be one of: {string.Join(", ", data.Balance.SpeedOptions.Select(o => "x" + o.Multiplier))}.");
+        if (!TimeController.IsUnlocked(realm, data, option))
+            return ActionResult.Fail($"x{multiplier} unlocks when a settlement reaches the {data.Stage(option.UnlockStage).Name} age.");
 
         realm.SpeedMultiplier = multiplier;
         double yearsPerDay = data.Balance.TicksPerRealDay * multiplier / Realm.TicksPerYear;

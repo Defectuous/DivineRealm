@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DivineRealm.Server.Auth;
+using DivineRealm.Server.Npcs;
 using DivineRealm.Sim.Actions;
 
 namespace DivineRealm.Server.Realms;
@@ -17,6 +18,8 @@ namespace DivineRealm.Server.Realms;
 ///   POST /api/realm/command      { "commandId": "focus_farming", "targetId": "s1" }
 ///   POST /api/realm/speed        { "multiplier": 2 }
 ///   POST /api/realm/formation    { "unitId": "u1", "formationId": "wedge" }
+///   POST /api/realm/raid         { "npcId": "...", "unitIds": ["u1", "u2"] }   attack an NPC god
+///   GET  /api/rivals             the NPC gods in the public pool, as scouts see them
 ///
 /// A refused action (not enough coins, wrong biome, ...) still answers 200, with
 /// result.success = false and the reason in result.message.
@@ -52,6 +55,14 @@ public static class RealmEndpoints
         MapAction<CommandRequest>(realm, "command", (r, d, q) => GodActions.IssueCommand(r, d, q.CommandId, q.TargetId));
         MapAction<SpeedRequest>(realm, "speed", (r, d, q) => GodActions.SetSpeed(r, d, q.Multiplier));
         MapAction<FormationRequest>(realm, "formation", (r, d, q) => GodActions.SetFormation(r, d, q.UnitId, q.FormationId));
+
+        realm.MapPost("/raid", async (RaidRequest request, ClaimsPrincipal user, RealmService service) =>
+            await service.RaidAsync(TokenService.AccountId(user), request.NpcId, request.UnitIds ?? []) is { } envelope
+                ? Results.Ok(envelope)
+                : Results.NotFound(new { error = "You have no realm yet. Create one first." }));
+
+        app.MapGet("/api/rivals", async (NpcPoolService pool) => Results.Ok(await pool.ListAsync()))
+            .RequireAuthorization();
     }
 
     // C# vs Python: <TRequest> makes this a generic method, so one helper serves every
@@ -76,3 +87,4 @@ public sealed record AscendRequest(string SettlementId);
 public sealed record CommandRequest(string CommandId, string? TargetId);
 public sealed record SpeedRequest(int Multiplier);
 public sealed record FormationRequest(string UnitId, string FormationId);
+public sealed record RaidRequest(Guid NpcId, List<string>? UnitIds);
