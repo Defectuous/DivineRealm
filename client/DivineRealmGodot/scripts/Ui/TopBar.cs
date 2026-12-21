@@ -11,7 +11,8 @@ public partial class TopBar : PanelContainer
 {
     private readonly GameSession _session;
     private readonly Label _name;
-    private readonly Label _date, _coins, _faith, _believers, _speed, _nextSeason;
+    private readonly Label _date, _coins, _faith, _believers, _nextSeason;
+    private readonly OptionButton _speed;
 
     public TopBar(GameSession session)
     {
@@ -37,7 +38,20 @@ public partial class TopBar : PanelContainer
         row.AddChild(faithBox);
         (VBoxContainer believersBox, _believers) = Kit.Stat("Believers", Kit.Text);
         row.AddChild(believersBox);
-        (VBoxContainer speedBox, _speed) = Kit.Stat("Speed", Kit.Text);
+        // Speed: a drop-down of the speeds in balance.json, each with its daily cost.
+        var speedBox = new VBoxContainer();
+        speedBox.AddThemeConstantOverride("separation", 2);
+        speedBox.AddChild(Kit.Label("SPEED", Kit.Dim, 11));
+        _speed = new OptionButton();
+        foreach (var option in session.Data.Balance.SpeedOptions)
+            _speed.AddItem(option.CostPerDay == 0 ? $"x{option.Multiplier}  free" : $"x{option.Multiplier}  {option.CostPerDay:N0}/day");
+        _speed.ItemSelected += index =>
+        {
+            int multiplier = _session.Data.Balance.SpeedOptions[(int)index].Multiplier;
+            if (!_session.Do((r, d) => Sim.Actions.GodActions.SetSpeed(r, d, multiplier)).Success)
+                Refresh(); // refused (e.g. not enough coins): show the real speed again
+        };
+        speedBox.AddChild(_speed);
         row.AddChild(speedBox);
 
         AddChild(Kit.Card(row, 14));
@@ -58,7 +72,8 @@ public partial class TopBar : PanelContainer
         _coins.Text = $"{realm.Coins:N0}";
         _faith.Text = Fmt.Num(faith);
         _believers.Text = $"{Fmt.Num(realm.TotalPopulation)}  {_session.Data.Stage(realm.HighestStage).Name}";
-        _speed.Text = $"x{realm.SpeedMultiplier}";
+        // Selecting from code doesn't fire ItemSelected, so this can't loop.
+        _speed.Selected = _session.Data.Balance.SpeedOptions.FindIndex(o => o.Multiplier == realm.SpeedMultiplier);
         UpdateCountdown();
     }
 

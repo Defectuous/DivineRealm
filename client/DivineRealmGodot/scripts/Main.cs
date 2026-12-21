@@ -17,9 +17,12 @@ namespace DivineRealm.Client;
 ///   --new NAME         create a new realm with this name if there's no save
 ///   --advance YEARS    sandbox: run years instantly on startup
 ///   --select ID        select a settlement or region (s1, r3) on startup
-///   --tab N            show tab N on the right (0 details, 1 shop, 2 cards)
+///   --tab N            show tab N on the right (0 details, 1 shop, 2 cards, 3 commands, 4 realm)
+///   --tab-after N      the same, applied after the other test actions
 ///   --buy ITEM         buy one card on startup
 ///   --place ITEM       start placing a card you own
+///   --speed X          set the time speed (x1, x2, ...)
+///   --command ID       issue a divine command (then --click picks its target)
 ///   --click ID         act as if that settlement or region was clicked on the map
 ///   --screenshot PATH  save a PNG of the window after it has drawn, then quit
 /// </summary>
@@ -34,6 +37,8 @@ public partial class Main : Control
     private TabContainer? _tabs;
     private ShopPanel? _shop;
     private InventoryPanel? _inventory;
+    private CommandsPanel? _commands;
+    private RealmPanel? _realmPanel;
     private double _secondTimer;
     private readonly Dictionary<string, string> _args = new();
 
@@ -100,13 +105,16 @@ public partial class Main : Control
             if (away.SpeedCost > 0) _chronicle.Note($"Time speed cost {away.SpeedCost:N0} coins.", Kit.Dim);
         }
 
-        if (_args.TryGetValue("advance", out string? years) && int.TryParse(years, out int y) && y > 0)
-            session.AdvanceYears(y);
         if (_args.TryGetValue("select", out string? selectId)) Select(selectId);
         if (_args.TryGetValue("tab", out string? tab) && int.TryParse(tab, out int tabIndex) && _tabs is not null) _tabs.CurrentTab = tabIndex;
         if (_args.TryGetValue("buy", out string? buyId)) session.Do((r, d) => GodActions.Buy(r, d, buyId));
         if (_args.TryGetValue("place", out string? placeId)) BeginPlacement(placeId);
+        if (_args.TryGetValue("speed", out string? speedText) && int.TryParse(speedText, out int speed)) session.Do((r, d) => GodActions.SetSpeed(r, d, speed));
+        if (_args.TryGetValue("command", out string? commandId)) BeginCommand(commandId);
         if (_args.TryGetValue("click", out string? clickId)) OnMapClicked(clickId);
+        if (_args.TryGetValue("advance", out string? years) && int.TryParse(years, out int y) && y > 0)
+            session.AdvanceYears(y);
+        if (_args.TryGetValue("tab-after", out string? tabAfter) && int.TryParse(tabAfter, out int tabAfterIndex) && _tabs is not null) _tabs.CurrentTab = tabAfterIndex;
     }
 
     private void BuildScreen(GameSession session)
@@ -133,7 +141,7 @@ public partial class Main : Control
         mapCard.SizeFlagsHorizontal = SizeFlags.ExpandFill; // the map takes the spare width
         body.AddChild(mapCard);
 
-        // Right: tabs (details / shop / cards) above the chronicle.
+        // Right: tabs (details / shop / cards / commands / realm) above the chronicle.
         var side = new VSplitContainer { CustomMinimumSize = new Vector2(520, 0), SizeFlagsHorizontal = SizeFlags.Fill };
         body.AddChild(side);
 
@@ -145,8 +153,14 @@ public partial class Main : Control
         _tabs.AddChild(_details);
         _tabs.AddChild(PadTab(_shop));
         _tabs.AddChild(PadTab(_inventory));
+        _commands = new CommandsPanel(session);
+        _realmPanel = new RealmPanel(session);
+        _tabs.AddChild(PadTab(_commands));
+        _tabs.AddChild(PadTab(_realmPanel));
         _tabs.SetTabTitle(0, "Details");
         _tabs.SetTabTitle(1, "Shop");
+        _tabs.SetTabTitle(3, "Commands");
+        _tabs.SetTabTitle(4, "Realm");
         UpdateCardsTabTitle();
         session.Changed += UpdateCardsTabTitle;
 
@@ -156,7 +170,8 @@ public partial class Main : Control
         // Map clicks either select something or, while placing a card, choose its target.
         _map.SettlementClicked += OnMapClicked;
         _map.RegionClicked += OnMapClicked;
-        _map.PlacementCancelled += CancelPlacement;
+        _map.PlacementCancelled += CancelPick;
+        _commands.CommandRequested += BeginCommand;
         _shop.PlaceRequested += BeginPlacement;
         _inventory.PlaceRequested += BeginPlacement;
 
@@ -192,51 +207,81 @@ public partial class Main : Control
         _map.QueueRedraw();
     }
 
-    // ================================================================ Placing cards
+    // ================================================================ Picking a target on the map
 
-    private string? _placingItemId;
+    // While the player is choosing where a card or command goes, this holds what to do
+    // with the chosen region/settlement id. null = normal clicking (selection).
+    // C# vs Python: Func<string, ActionResult> is Callable[[str], ActionResult].
+    private Func<string, ActionResult>? _pendingAction;
 
-    /// <summary>Puts the map into placement mode for a card in the inventory.</summary>
+    /// <summary>
+    /// Asks the player to click a target on the map, then runs <paramref name="act"/> on it.
+    /// Used for placing cards and for commands aimed at a region or settlement.
+    /// </summary>
+    private void PickTarget(PlacementTarget target, string what, Func<string, ActionResult> act)
+    {
+        if (_map is null) return;
+        _pendingAction = act;
+        _map.BeginPlacement(target, $"{what}: click a {Targets.Describe(target)}.   Right-click or Esc to cancel.");
+    }
+
+    /// <summary>Starts placing a card from the inventory.</summary>
     private void BeginPlacement(string itemId)
     {
-        if (_map is null || _session is null) return;
+        if (_session is null) return;
         ShopItemDef item = _session.Data.ShopItemsById[itemId];
         PlacementTarget target = Targets.For(item.Category);
         if (target is PlacementTarget.None or PlacementTarget.ArmyUnit) return; // weapons use the Cards tab
 
-        _placingItemId = itemId;
-        _map.BeginPlacement(target, $"Placing {item.Name}: click a {Targets.Describe(target)}.   Right-click or Esc to cancel.");
+        PickTarget(target, $"Placing {item.Name}", targetId => _session.Do((r, d) => GodActions.Place(r, d, itemId, targetId)));
     }
 
-    private void CancelPlacement()
+    /// <summary>Issues a divine command, first asking for its target if it needs one.</summary>
+    private void BeginCommand(string commandId)
     {
-        _placingItemId = null;
+        if (_session is null) return;
+        CommandDef command = _session.Data.CommandsById[commandId];
+        PlacementTarget target = command.Target switch
+        {
+            CommandTarget.Region => PlacementTarget.Region,
+            CommandTarget.Settlement => PlacementTarget.Settlement,
+            _ => PlacementTarget.None,
+        };
+
+        if (target == PlacementTarget.None)
+            _session.Do((r, d) => GodActions.IssueCommand(r, d, commandId, null)); // realm-wide: just do it
+        else
+            PickTarget(target, $"Command \"{command.Name}\"", targetId => _session.Do((r, d) => GodActions.IssueCommand(r, d, commandId, targetId)));
+    }
+
+    private void CancelPick()
+    {
+        _pendingAction = null;
         _map?.EndPlacement();
     }
 
     private void OnMapClicked(string id)
     {
-        if (_placingItemId is null)
+        if (_pendingAction is null)
         {
             Select(id);
             return;
         }
 
-        string itemId = _placingItemId;
-        if (_session!.Do((r, d) => GodActions.Place(r, d, itemId, id)).Success)
+        if (_pendingAction(id).Success)
         {
-            CancelPlacement();
+            CancelPick();
             Select(id); // show where it went
         }
-        // On failure (e.g. wrong biome) stay in placement mode; the chronicle says why.
+        // On failure (e.g. wrong biome) stay in picking mode; the chronicle says why.
     }
 
-    // Esc cancels placement. _UnhandledInput gets keys no control used.
+    // Esc cancels picking. _UnhandledInput gets keys no control used.
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape } && _placingItemId is not null)
+        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape } && _pendingAction is not null)
         {
-            CancelPlacement();
+            CancelPick();
             GetViewport().SetInputAsHandled();
         }
     }

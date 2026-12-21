@@ -94,6 +94,10 @@ public sealed class GameSession
     // (Realm, GameData) and returning ActionResult, like Callable[[Realm, GameData], ActionResult].
     public ActionResult Do(Func<Realm, GameData, ActionResult> action)
     {
+        // Settle any time owed first, at the old speed and prices (like the CLI does
+        // before every command). Matters most when the action changes the speed.
+        CatchUp();
+
         // The chronicle is capped, so compare the last entry rather than the count.
         ChronicleEntry? lastBefore = Realm.Chronicle.Count > 0 ? Realm.Chronicle[^1] : null;
         ActionResult result = action(Realm, Data);
