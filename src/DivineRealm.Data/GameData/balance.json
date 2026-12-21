@@ -67,14 +67,24 @@
   "demigodFaithPerDay": 1000,
   "cardSellbackFraction": 0.5,
   "maxOfflineDays": 90,
+  // Real minutes one season takes at x1. 15 → 96 seasons (24 realm years) per real day.
+  "seasonRealMinutes": 15,
+  // An offline catch-up runs at most this many seasons (fast speeds over long absences
+  // would otherwise take minutes to simulate). ~2.5 s of work, 5,000 realm years.
+  "maxCatchUpSeasons": 20000,
+  // Faster time is paid with faith: while a speed runs, this share of every season's
+  // faith goes to keeping time fast instead of to your coins. It can never run you dry.
   "speedOptions": [
-    { "multiplier": 1, "costPerDay": 0 },
-    { "multiplier": 2, "costPerDay": 15 },
-    { "multiplier": 5, "costPerDay": 75 },
-    { "multiplier": 10, "costPerDay": 200 },
-    { "multiplier": 50, "costPerDay": 2500 },
+    { "multiplier": 1,   "faithShare": 0 },
+    { "multiplier": 2,   "faithShare": 0.1 },
+    { "multiplier": 5,   "faithShare": 0.25 },
+    { "multiplier": 10,  "faithShare": 0.4 },
+    { "multiplier": 50,  "faithShare": 0.6 },
+    { "multiplier": 100, "faithShare": 0.7 },
+    { "multiplier": 500, "faithShare": 0.8 },
   ],
-
+  // New realms start at this speed, free until their first blessing (Ancient age).
+  "freeStartSpeed": 10,
   // ---- Military ----
   "tierPowerMultipliers": [1.0, 1.8, 3.0, 5.0, 8.0],
   "soldierDeathRatePerYear": 0.04,

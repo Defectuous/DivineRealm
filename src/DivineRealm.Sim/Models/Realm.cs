@@ -12,8 +12,13 @@ public sealed class Realm
     /// <summary>Seasons per realm year. One tick is one season.</summary>
     public const int TicksPerYear = 4;
 
-    /// <summary>Ticks per real day at x1 speed (one season per real hour).</summary>
-    public const int TicksPerRealDay = 24;
+    /// <summary>
+    /// Faith is defined "per 24 seasons" in stages.json (one real day back when a season was
+    /// an hour). Each season pays 1/24 of it, whatever a season's real length, so the realm's
+    /// own economy doesn't change when the pace does. The real length of a season is
+    /// BalanceDef.SeasonRealMinutes.
+    /// </summary>
+    public const int FaithSeasonsPerDay = 24;
 
     /// <summary>
     /// Save format version. Bump it whenever the shape of saved data changes,
@@ -47,7 +52,7 @@ public sealed class Realm
     [JsonIgnore] public long Year => Tick / TicksPerYear + 1;
     [JsonIgnore] public Season Season => (Season)(Tick % TicksPerYear);
 
-    /// <summary>Time speed: 1 = normal (6 realm years per real day), 10 = ten times faster.</summary>
+    /// <summary>Time speed: 1 = normal (one season per BalanceDef.SeasonRealMinutes), 10 = ten times faster.</summary>
     public int SpeedMultiplier { get; set; } = 1;
 
     /// <summary>

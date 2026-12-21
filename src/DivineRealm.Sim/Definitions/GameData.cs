@@ -146,7 +146,9 @@ public sealed class GameData
         CheckCount(errors, "seasonFarmFactors", b.SeasonFarmFactors, 4);
         if (b.TierPowerMultipliers.Count == 0) errors.Add("balance: tierPowerMultipliers is empty");
         if (!b.SpeedOptions.Any(o => o.Multiplier == 1)) errors.Add("balance: speedOptions must include multiplier 1");
-        if (b.SpeedOptions.Any(o => o.Multiplier < 1 || o.CostPerDay < 0)) errors.Add("balance: speed options need multiplier >= 1 and cost >= 0");
+        if (b.SpeedOptions.Any(o => o.Multiplier < 1 || o.FaithShare < 0 || o.FaithShare >= 1)) errors.Add("balance: speed options need multiplier >= 1 and 0 <= faithShare < 1");
+        if (b.SeasonRealMinutes <= 0) errors.Add("balance: seasonRealMinutes must be > 0");
+        if (b.SpeedOptions.All(o => o.Multiplier != 1)) errors.Add("balance: speed options need x1");
 
         // --- Species ---
         foreach (SpeciesDef s in Species)

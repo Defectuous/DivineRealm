@@ -2,6 +2,7 @@ using DivineRealm.Client.Backends;
 using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Engine;
+using DivineRealm.Sim.Time;
 using DivineRealm.Sim.Models;
 using Godot;
 
@@ -82,10 +83,10 @@ public partial class RealmPanel : ScrollContainer
         _talents.Text = talents;
 
         _speeds.Text = string.Join("\n", data.Balance.SpeedOptions.Select(o =>
-            $"x{o.Multiplier}: {6 * o.Multiplier} realm years per real day, " +
-            (o.CostPerDay == 0 ? "free" : $"{o.CostPerDay:N0} coins per real day") +
+            $"x{o.Multiplier}: {TimeController.YearsPerRealDay(data, o.Multiplier):N0} realm years per real day, " +
+            TimeController.SpeedCostText(realm, data, o) +
             (o.Multiplier == realm.SpeedMultiplier ? "   (current)" : "")))
-            + "\nChange speed with the picker in the top bar. If your coins run out, time drops back to x1.";
+            + "\nChange speed with the picker in the top bar. Faster time is paid with a share of each season's faith, so it never runs you out of coins.";
 
         RebuildArmy();
     }

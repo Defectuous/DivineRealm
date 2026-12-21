@@ -1,6 +1,8 @@
 using DivineRealm.Client.Backends;
+using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Engine;
 using DivineRealm.Sim.Models;
+using DivineRealm.Sim.Time;
 using Godot;
 
 namespace DivineRealm.Client.Ui;
@@ -63,7 +65,8 @@ public partial class TopBar : PanelContainer
         speedBox.AddChild(Kit.Label("SPEED", Kit.Dim, 11));
         _speed = new OptionButton();
         foreach (var option in session.Data.Balance.SpeedOptions)
-            _speed.AddItem(option.CostPerDay == 0 ? $"x{option.Multiplier}  free" : $"x{option.Multiplier}  {option.CostPerDay:N0}/day");
+            _speed.AddItem($"x{option.Multiplier}"); // labels filled in by Refresh (costs can change)
+        _speed.TooltipText = "Faster time is paid with a share of each season's faith.";
         // An `async` lambda: it can await the server's answer without freezing the game.
         _speed.ItemSelected += async index =>
         {
@@ -90,8 +93,15 @@ public partial class TopBar : PanelContainer
         _name.Text = realm.DemigodSinceTick is null ? $"The Realm of {realm.Name}" : $"The Realm of {realm.Name}   (Demigod)";
         _date.Text = Realm.FormatTick(realm.Tick);
         _coins.Text = $"{realm.Coins:N0}";
-        _faith.Text = Fmt.Num(faith);
+        // Coins that actually arrive per real day: faith × speed, minus what keeps the speed running.
+        double coinsPerDay = RealmStats.CoinsPerRealDay(realm, _session.Data);
+        _faith.Text = Fmt.Num(coinsPerDay);
+        _faith.TooltipText = $"Faith: {Fmt.Num(faith)} coins per real day at x1.\n"
+            + $"At x{realm.SpeedMultiplier} ({TimeController.SpeedCostText(realm, _session.Data, CurrentSpeed())}): {Fmt.Num(coinsPerDay)} per real day.";
         _believers.Text = $"{Fmt.Num(realm.TotalPopulation)}  {_session.Data.Stage(realm.HighestStage).Name}";
+        List<SpeedOptionDef> options = _session.Data.Balance.SpeedOptions;
+        for (int i = 0; i < options.Count; i++)
+            _speed.SetItemText(i, $"x{options[i].Multiplier}  {TimeController.SpeedCostText(realm, _session.Data, options[i])}");
         // Selecting from code doesn't fire ItemSelected, so this can't loop.
         _speed.Selected = _session.Data.Balance.SpeedOptions.FindIndex(o => o.Multiplier == realm.SpeedMultiplier);
         UpdateCountdown();
@@ -106,4 +116,8 @@ public partial class TopBar : PanelContainer
         _nextSeason.Text = left > TimeSpan.Zero ? $"next season in {Fmt.Duration(left)}"
             : _session.IsOnline ? "new season: asking the server..." : "a new season begins...";
     }
+
+    private SpeedOptionDef CurrentSpeed() =>
+        _session.Data.Balance.SpeedOptions.FirstOrDefault(o => o.Multiplier == _session.Realm.SpeedMultiplier)
+        ?? _session.Data.Balance.SpeedOptions[0];
 }

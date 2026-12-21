@@ -3,6 +3,7 @@ using DivineRealm.Client.Net;
 using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Models;
+using DivineRealm.Sim.Time;
 
 namespace DivineRealm.Client;
 
@@ -98,12 +99,12 @@ public sealed class GameSession
     /// <summary>How far through the current season real time has got, 0..1 (1 = the next season is due).</summary>
     public double SeasonProgress()
     {
-        double perSeason = 3600.0 / Math.Max(1, Realm.SpeedMultiplier);
+        double perSeason = TimeController.SeasonLength(Realm, Data).TotalSeconds;
         return Math.Clamp(1 - TimeToNextSeason().TotalSeconds / perSeason, 0, 1);
     }
     public TimeSpan TimeToNextSeason()
     {
-        TimeSpan perSeason = TimeSpan.FromHours(1.0 / Math.Max(1, Realm.SpeedMultiplier));
+        TimeSpan perSeason = TimeController.SeasonLength(Realm, Data);
         TimeSpan left = Realm.LastSimulatedUtc + perSeason - DateTimeOffset.UtcNow;
         return left < TimeSpan.Zero ? TimeSpan.Zero : left;
     }

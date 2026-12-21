@@ -249,9 +249,9 @@ public sealed record EventDef
     public required string Message { get; init; }
 }
 
-/// <summary>A time-speed option and its cost.</summary>
+/// <summary>A time speed, and the share of faith (0..1) it uses while running.</summary>
 public sealed record SpeedOptionDef
 {
     public required int Multiplier { get; init; }
-    public required long CostPerDay { get; init; }
+    public required double FaithShare { get; init; }
 }

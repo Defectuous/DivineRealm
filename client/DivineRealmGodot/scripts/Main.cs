@@ -195,8 +195,8 @@ public partial class Main : Control
         else if (first.Ticks > 0)
         {
             _chronicle!.Note($"Welcome back. While you were away ({Fmt.Duration(first.RealTime)}), {first.Ticks:N0} season(s) passed.", Kit.Gold);
-            if (first.Capped) _chronicle.Note($"(Offline time is capped at {_data.Balance.MaxOfflineDays} days.)", Kit.Dim);
-            if (first.SpeedCost > 0) _chronicle.Note($"Time speed cost {first.SpeedCost:N0} coins.", Kit.Dim);
+            if (first.Capped) _chronicle.Note($"(Catch-up is capped at {_data.Balance.MaxOfflineDays} days or {_data.Balance.MaxCatchUpSeasons:N0} seasons; the rest was skipped.)", Kit.Dim);
+            if (first.SpeedCost > 0) _chronicle.Note($"Faster time used {first.SpeedCost:N0} coins of faith.", Kit.Dim);
         }
 
         session.ConnectionProblem += message => _chronicle?.Note(message, Kit.Bad);

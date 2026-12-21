@@ -106,16 +106,19 @@ public class RealmApiTests : IDisposable
         HttpClient client = await _server.SignedInClient("Zeus");
         await CreateRealm(client);
 
-        _server.Clock.Advance(TimeSpan.FromHours(10)); // 10 real hours = 10 seasons at x1
+        // New realms start at the free fast-start speed (x10), and a season is 15 real minutes:
+        // one real hour = 4 seasons × 10 = 40 seasons.
+        _server.Clock.Advance(TimeSpan.FromHours(1));
         JsonNode loaded = await Json(await client.GetAsync("/api/realm"));
 
-        Assert.Equal(10, (long)loaded["catchUp"]!["ticks"]!);
-        Assert.Equal(10, (long)loaded["realm"]!["tick"]!);
+        Assert.Equal(40, (long)loaded["catchUp"]!["ticks"]!);
+        Assert.Equal(40, (long)loaded["realm"]!["tick"]!);
+        Assert.Equal(0, (long)loaded["catchUp"]!["speedCost"]!); // the fast start is free
 
         // Loading again right away: nothing more has passed.
         JsonNode again = await Json(await client.GetAsync("/api/realm"));
         Assert.Equal(0, (long)again["catchUp"]!["ticks"]!);
-        Assert.Equal(10, (long)again["realm"]!["tick"]!);
+        Assert.Equal(40, (long)again["realm"]!["tick"]!);
     }
 
     [Fact]
@@ -178,20 +181,20 @@ public class RealmApiTests : IDisposable
     }
 
     [Fact]
-    public async Task PaidSpeedIsChargedForTheTimeItRan()
+    public async Task SpeedAboveTheFreeStartUsesAShareOfFaith()
     {
         HttpClient client = await _server.SignedInClient("Zeus");
         await CreateRealm(client);
 
-        JsonNode set = await Json(await client.PostAsJsonAsync("/api/realm/speed", new { multiplier = 2 }));
+        // x50 is above the free fast start (x10), so a share of faith keeps it running.
+        JsonNode set = await Json(await client.PostAsJsonAsync("/api/realm/speed", new { multiplier = 50 }));
         Assert.True((bool)set["result"]!["success"]!, (string?)set["result"]!["message"]);
-        long coinsBefore = (long)set["realm"]!["coins"]!;
 
-        _server.Clock.Advance(TimeSpan.FromHours(6)); // a quarter day at x2 (15 coins/day)
+        _server.Clock.Advance(TimeSpan.FromMinutes(30)); // 2 seasons × 50 = 100 seasons
         JsonNode loaded = await Json(await client.GetAsync("/api/realm"));
 
-        Assert.Equal(12, (long)loaded["catchUp"]!["ticks"]!);       // twice as many seasons
-        Assert.Equal(4, (long)loaded["catchUp"]!["speedCost"]!);    // ceil(15 / 4)
-        Assert.True((long)loaded["realm"]!["coins"]! < coinsBefore + 1000); // charged (faith also came in)
+        Assert.Equal(100, (long)loaded["catchUp"]!["ticks"]!);
+        Assert.True((long)loaded["catchUp"]!["speedCost"]! > 0, "x50 should use some faith");
+        Assert.Equal(50, (int)loaded["realm"]!["speedMultiplier"]!); // never drops: it can't run out
     }
 }

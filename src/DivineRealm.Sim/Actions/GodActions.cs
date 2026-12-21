@@ -202,8 +202,16 @@ public static class GodActions
         if (realm.Coins < stage.AscensionCost)
             return ActionResult.Fail($"Blessing {s.Name} into the {stage.Name} age costs {stage.AscensionCost:N0} coins; you have {realm.Coins:N0}.");
 
+        bool wasFreeStart = RealmStats.InFreeStart(realm, data) && realm.SpeedMultiplier > 1;
         realm.Coins -= stage.AscensionCost;
         WithContext(realm, data, ctx => ExpansionSystem.Advance(ctx, s, next.Value));
+
+        // The first blessing ends the free fast start: say what speed costs from now on.
+        if (wasFreeStart && !RealmStats.InFreeStart(realm, data))
+            realm.AddChronicle(
+                $"Your free fast start is over. Time keeps flowing at x{realm.SpeedMultiplier}, now kept running by "
+                + $"{RealmStats.SpeedFaithShare(realm, data):P0} of your believers' faith. Change the speed any time.",
+                data.Balance.ChronicleLength);
         return ActionResult.Ok($"{s.Name} has entered the {stage.Name} age! ({(stage.AscensionCost == 0 ? "free blessing" : $"−{stage.AscensionCost:N0} coins")})");
     }
 
@@ -309,18 +317,23 @@ public static class GodActions
 
     // ---------------------------------------------------------------- Time and army
 
-    /// <summary>Changes time speed. The per-day cost is charged as real time passes (see TimeController).</summary>
+    /// <summary>
+    /// Changes time speed. It's paid as time passes, with a share of each season's faith
+    /// (free during the free fast start), so any speed is always affordable.
+    /// </summary>
     public static ActionResult SetSpeed(Realm realm, GameData data, int multiplier)
     {
         SpeedOptionDef? option = data.Balance.SpeedOptions.FirstOrDefault(o => o.Multiplier == multiplier);
         if (option is null)
             return ActionResult.Fail($"Speed must be one of: {string.Join(", ", data.Balance.SpeedOptions.Select(o => "x" + o.Multiplier))}.");
-        if (option.CostPerDay > 0 && realm.Coins < option.CostPerDay / Realm.TicksPerRealDay)
-            return ActionResult.Fail($"You can't afford x{multiplier} ({option.CostPerDay:N0} coins per real day).");
 
         realm.SpeedMultiplier = multiplier;
-        string cost = option.CostPerDay > 0 ? $", costing {option.CostPerDay:N0} coins per real day" : "";
-        return ActionResult.Ok($"Time now flows at x{multiplier} ({6 * multiplier} realm years per real day{cost}).");
+        double yearsPerDay = data.Balance.TicksPerRealDay * multiplier / Realm.TicksPerYear;
+        double share = RealmStats.SpeedFaithShare(realm, data);
+        string cost = multiplier == 1 ? ""
+            : share > 0 ? $"; {share:P0} of your believers' faith keeps it running"
+            : "; free until your first blessing";
+        return ActionResult.Ok($"Time now flows at x{multiplier} ({yearsPerDay:N0} realm years per real day{cost}).");
     }
 
     public static ActionResult SetFormation(Realm realm, GameData data, string unitId, string formationId)

@@ -72,6 +72,16 @@ public sealed record BalanceDef
     public required double CardSellbackFraction { get; init; }
     public required double MaxOfflineDays { get; init; }
     public required List<SpeedOptionDef> SpeedOptions { get; init; }
+    /// <summary>Real minutes per season at x1.</summary>
+    public required double SeasonRealMinutes { get; init; }
+    /// <summary>The most seasons one offline catch-up will simulate.</summary>
+    public required long MaxCatchUpSeasons { get; init; }
+    /// <summary>New realms run at this speed for free until their first blessing.</summary>
+    public required int FreeStartSpeed { get; init; }
+
+    /// <summary>Seasons per real day at x1 (96 for 15-minute seasons). Computed, not in the JSON.</summary>
+    // C# vs Python: an expression-bodied property (`=>`) is computed on every read, like @property.
+    public double TicksPerRealDay => 24 * 60 / SeasonRealMinutes;
 
     // ---- Military ----
     /// <summary>Power multiplier per unit tier; index 0 = tier 1.</summary>

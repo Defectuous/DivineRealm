@@ -60,22 +60,28 @@ public class TickEngineTests
         // coins/day = population × faith per person (by stage) × (0.5 + 0.5 × stability) × bonuses.
         // The sample realm has 512.75 Ancient believers at 80% stability and no faith bonuses.
         Realm realm = TestRealms.Sample();
-        double expected = 512.75 * Data.Stage(CivStage.Ancient).FaithPerCapitaPerDay * 0.9;
+        // Stage faith is per 24 seasons; a real day holds TicksPerRealDay seasons.
+        double expected = 512.75 * Data.Stage(CivStage.Ancient).FaithPerCapitaPerDay * 0.9
+                          * Data.Balance.TicksPerRealDay / Realm.FaithSeasonsPerDay;
 
         Assert.Equal(expected, RealmStats.FaithPerDay(realm, Data), precision: 6);
     }
 
     [Fact]
-    public void FaithIsPaidHourlyAndFractionsCarryOver()
+    public void FaithIsPaidEachSeasonAndFractionsCarryOver()
     {
         Realm realm = NewRealm();
         long before = realm.Coins;
         double perDay = RealmStats.FaithPerDay(realm, Data);
 
-        TickEngine.Advance(realm, Data, Realm.TicksPerRealDay); // one real day at x1
+        realm.SpeedMultiplier = 1; // new realms start fast; measure at x1
+
+        // 24 seasons (6 realm years) should pay 24 seasons' share of a real day's faith.
+        TickEngine.Advance(realm, Data, 24);
 
         double earned = realm.Coins - before + realm.CoinFraction;
-        Assert.InRange(earned, perDay * 0.8, perDay * 1.2); // population drifts a little during the day
+        double expected = perDay * 24 / Data.Balance.TicksPerRealDay;
+        Assert.InRange(earned, expected * 0.8, expected * 1.2); // population drifts a little meanwhile
     }
 
     [Fact]

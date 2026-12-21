@@ -12,16 +12,17 @@ namespace DivineRealm.Sim.Engine;
 public static class TickEngine
 {
     /// <summary>Runs <paramref name="ticks"/> seasons. Returns the chronicle entries written along the way.</summary>
-    public static List<ChronicleEntry> Advance(Realm realm, GameData data, long ticks)
+    /// <param name="totals">Optional: adds up things worth reporting, such as faith spent on speed.</param>
+    public static List<ChronicleEntry> Advance(Realm realm, GameData data, long ticks, TickTotals? totals = null)
     {
         var entries = new List<ChronicleEntry>();
         for (long i = 0; i < ticks; i++)
-            entries.AddRange(Step(realm, data));
+            entries.AddRange(Step(realm, data, totals));
         return entries;
     }
 
     /// <summary>Runs exactly one season.</summary>
-    public static List<ChronicleEntry> Step(Realm realm, GameData data)
+    public static List<ChronicleEntry> Step(Realm realm, GameData data, TickTotals? totals = null)
     {
         var rng = Pcg32.FromState(realm.RngState);
 
@@ -38,7 +39,7 @@ public static class TickEngine
         ExpansionSystem.Run(ctx);
         ProductionSystem.Run(ctx);
         EventSystem.Run(ctx);
-        CollectFaith(ctx);
+        CollectFaith(ctx, totals);
 
         realm.Tick++;
         realm.RngState = rng.GetState(); // save the RNG position for next time
@@ -46,15 +47,19 @@ public static class TickEngine
     }
 
     /// <summary>
-    /// One tick is one real hour at x1, so each tick pays 1/24 of the daily faith.
+    /// Each season pays its share of a real day's faith. At a faster speed, part of it
+    /// goes to keeping time fast instead (see balance.json speedOptions).
     /// Fractions of a coin carry over in CoinFraction so nothing is lost to rounding.
     /// </summary>
-    private static void CollectFaith(TickContext ctx)
+    private static void CollectFaith(TickContext ctx, TickTotals? totals)
     {
         Realm realm = ctx.Realm;
         double perDay = RealmStats.FaithPerDay(realm, ctx.Data, ctx.Mods);
+        double perSeason = perDay / ctx.Balance.TicksPerRealDay;
+        double forSpeed = perSeason * RealmStats.SpeedFaithShare(realm, ctx.Data);
+        if (totals is not null) totals.FaithSpentOnSpeed += forSpeed;
 
-        realm.CoinFraction += perDay / Realm.TicksPerRealDay;
+        realm.CoinFraction += perSeason - forSpeed;
         long whole = (long)Math.Floor(realm.CoinFraction);
         realm.Coins += whole;
         realm.CoinFraction -= whole;
@@ -65,4 +70,10 @@ public static class TickEngine
             ctx.Log($"Your believers' faith reached {perDay:N0} coins a day. You have ascended to DEMIGOD!");
         }
     }
+}
+
+/// <summary>Running totals over several ticks, for reports such as "faster time used 120 coins of faith".</summary>
+public sealed class TickTotals
+{
+    public double FaithSpentOnSpeed { get; set; }
 }

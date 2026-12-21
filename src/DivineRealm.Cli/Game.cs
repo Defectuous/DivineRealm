@@ -118,14 +118,14 @@ internal sealed class Game
         {
             Ui.Title($"While you were away ({FormatDuration(result.RealTime)})");
             Ui.Info($"{result.Ticks:N0} seasons passed in your realm.");
-            if (result.Capped) Ui.Dim($"(Offline time is capped at {_data.Balance.MaxOfflineDays} days.)");
+            if (result.Capped) Ui.Dim($"(Catch-up is capped at {_data.Balance.MaxOfflineDays} days or {_data.Balance.MaxCatchUpSeasons:N0} seasons.)");
         }
         else if (result.Ticks > 0)
         {
             Ui.Dim($"({result.Ticks} season(s) passed in real time.)");
         }
 
-        if (result.SpeedCost > 0) Ui.Dim($"Time speed cost {result.SpeedCost:N0} coins.");
+        if (result.SpeedCost > 0) Ui.Dim($"Faster time used {result.SpeedCost:N0} coins of faith.");
         PrintEntries(result.Entries, startup ? 20 : 8);
         if (result.Ticks > 0) Save();
     }
@@ -172,7 +172,7 @@ internal sealed class Game
         string demigod = _realm.DemigodSinceTick is not null
             ? "  ★ DEMIGOD"
             : $"  (Demigod at {_data.Balance.DemigodFaithPerDay:N0}/day)";
-        Ui.Field("Faith", $"{faith:N1} coins/day ({faith / Realm.TicksPerRealDay:N2}/hour at x1){demigod}");
+        Ui.Field("Faith", $"{faith:N1} coins/day at x1, {RealmStats.CoinsPerRealDay(_realm, _data):N1}/day at x{_realm.SpeedMultiplier}{demigod}");
         Ui.Field("Size", $"{_realm.AreaKm2:N0} km² in {_realm.Regions.Count} regions");
         Ui.Field("Talent", TalentText(_realm.Talent));
         if (_realm.HiddenTalent is not null)
@@ -473,10 +473,10 @@ internal sealed class Game
             foreach (SpeedOptionDef o in _data.Balance.SpeedOptions)
             {
                 string current = o.Multiplier == _realm.SpeedMultiplier ? "  ← current" : "";
-                string cost = o.CostPerDay == 0 ? "free" : $"{o.CostPerDay:N0} coins per real day";
-                Console.WriteLine($"  x{o.Multiplier,-4} {6 * o.Multiplier,5} realm years/day   {cost}{current}");
+                string cost = TimeController.SpeedCostText(_realm, _data, o);
+                Console.WriteLine($"  x{o.Multiplier,-4} {TimeController.YearsPerRealDay(_data, o.Multiplier),7:N0} realm years/day   {cost}{current}");
             }
-            Ui.Dim("Set with 'speed <x>', e.g. 'speed 5'. If coins run out, time drops back to x1.");
+            Ui.Dim("Set with 'speed <x>', e.g. 'speed 5'. Faster time is paid with a share of each season's faith.");
             return;
         }
         if (!int.TryParse(args[0].TrimStart('x'), out int x)) { Ui.Bad("Usage: speed <x>   e.g. speed 5"); return; }

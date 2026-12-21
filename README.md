@@ -18,7 +18,7 @@ cd DivineRealm
 dotnet run --project src/DivineRealm.Cli
 ```
 
-Name your realm and you're its god. The realm is saved to `saves/realm.json` after every command. **Time runs in real time:** one season per real hour at x1, so 6 realm years pass per real day, even while the game is closed (up to 90 days of absence are caught up). Use `--save other.json` to keep a second realm.
+Name your realm and you're its god. The realm is saved to `saves/realm.json` after every command. **Time runs in real time:** one season per 15 real minutes at x1, so 24 realm years pass per real day, even while the game is closed (up to 90 days or 20,000 seasons of absence are caught up). New realms start at a free x10 until their first blessing. Use `--save other.json` to keep a second realm.
 
 ### Or play in the Godot client
 
@@ -132,7 +132,7 @@ log                         what happened
 | `sell <id> [qty\|all]` | Sell resources (e.g. Moon Dew), or unused cards for half price |
 | `commands`, `command <id> [target]` | List / issue divine commands |
 | `formation <unit> <id>` | Change a unit's formation |
-| `speed [x]` | Show or set time speed (paid per real day; drops to x1 if coins run out) |
+| `speed [x]` | Show or set time speed (paid with a share of each season's faith; free up to x10 until the first blessing) |
 | `advance <years>` (`a`) | Sandbox: run years instantly |
 | `log [n]` | Recent history |
 | `save`, `quit` | Save; save and exit |
@@ -160,7 +160,7 @@ log                         what happened
 | **Livestock** | Cultivated herds owned by settlements. They supply meat (less hunting needed) and products, and compete with wild grazers for plants. |
 | **Buildings & cards** | A catalog of items with prices and effects, defined in JSON. Buildings produce resources on realm-year timers or give buffs in a radius. |
 | **Divine commands** | Paid orders that believers follow ("focus on training", "don't hunt in X", "found a new city"). |
-| **Time** | At x1 speed a realm lives **6 years per real day**: 1 season = 1 real hour. You can pay for faster speeds. Offline time is caught up when the realm loads. |
+| **Time** | At x1 a realm lives **24 years per real day**: 1 season = 15 real minutes (`seasonRealMinutes` in balance.json). Speeds up to x500; faster time is paid with a share of faith (x2 10% … x500 80%), so it can never run you dry. New realms get a free x10 until their first blessing. Offline time is caught up when the realm loads (capped at 90 days or 20,000 seasons). |
 | **Military & multiplayer** | Armies, raids against snapshots of other realms, battle reports, a marketplace, and pacts. These come in later phases. |
 
 ---
@@ -224,7 +224,7 @@ All game numbers live in [src/DivineRealm.Data/GameData/](src/DivineRealm.Data/G
 
 | File | Contents |
 |---|---|
-| `balance.json` | Global constants: starting coins, ecosystem rates, famine, disease, speed prices, ... |
+| `balance.json` | Global constants: starting coins, ecosystem rates, famine, disease, season length, speeds and their faith share, ... |
 | `stages.json` | Each civilization stage's faith, growth, housing, requirements and blessing cost |
 | `biomes.json`, `species.json`, `livestock.json` | Terrain, wildlife and cultivated animals |
 | `buildings.json`, `shop.json` | What can be built and what it costs |
@@ -250,7 +250,7 @@ One **tick** is one season. Each tick runs, in order:
 3. **Expansion**: settlements that meet a stage's requirements announce they're ready; the god advances them with `ascend`. Crowded settlements found new towns, and unstable ones may fall into civil war.
 4. **Buildings** produce resources on their timers.
 5. **Random events**: plague, harvest, drought, beasts, omens, fire.
-6. **Faith**: 1/24 of a day's coins are paid out (one tick = one real hour at x1).
+6. **Faith**: each season pays 1/24 of the stages' daily faith (minus the speed's share, if any).
 
 Effects from talents, buildings in range and divine commands are added up per region each tick. The code lives in [src/DivineRealm.Sim/Engine/](src/DivineRealm.Sim/Engine/).
 

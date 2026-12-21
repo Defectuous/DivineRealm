@@ -26,6 +26,7 @@ public static class RealmGenerator
             Talent = RollTalent(data, rng, hidden: false),
             HiddenTalent = rng.Chance(bal.HiddenTalentChance) ? RollTalent(data, rng, hidden: true) : null,
             Coins = bal.StartingCoins,
+            SpeedMultiplier = bal.FreeStartSpeed, // the free fast start (see RealmStats.InFreeStart)
         };
 
         GenerateRegions(data, rng, realm);
@@ -46,7 +47,8 @@ public static class RealmGenerator
 
         realm.RngState = rng.GetState();
         realm.AddChronicle(
-            $"The realm of {name} was born. {population} believers in {realm.Settlements[0].Name} began to pray to you.",
+            $"The realm of {name} was born. {population} believers in {realm.Settlements[0].Name} began to pray to you. "
+            + $"Time flows at x{bal.FreeStartSpeed}, free until your first blessing.",
             bal.ChronicleLength);
         return realm;
     }
