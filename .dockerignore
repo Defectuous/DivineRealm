@@ -1,0 +1,13 @@
+# Keep the Docker build context small: only src/ is needed to build the server.
+**/bin/
+**/obj/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+.git/
+.godot/
+client/
+tests/
+tools/
+saves/
+.env
