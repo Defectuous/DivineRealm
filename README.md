@@ -65,29 +65,37 @@ docker compose up -d db                                                    # sta
 dotnet run --project src/DivineRealm.Server --launch-profile postgres      # server uses it
 ```
 
-**On another machine, e.g. an Ubuntu home server** (needs only `docker.io` and `docker-compose-v2`):
-
-1. Copy `docker-compose.yml` to a folder there, e.g. `~/divinerealm`.
-2. Next to it, create a `.env` file (`chmod 600`) with a long random password, and let other computers on your network connect:
-   ```
-   POSTGRES_PASSWORD=...
-   DB_BIND=0.0.0.0
-   ```
-3. Start it there: `docker compose up -d db`
-4. On your PC, store the connection string as a user secret (outside the repo), then run the `homeserver` profile:
-   ```bash
-   dotnet user-secrets --project src/DivineRealm.Server set "ConnectionStrings:HomeServer" "Host=SERVER_IP;Port=5432;Database=divinerealm;Username=divinerealm;Password=..."
-   dotnet run --project src/DivineRealm.Server --launch-profile homeserver
-   ```
-
-Don't forward port 5432 on your router: the database should only be reachable from your own network.
-
 **Changing the database model** (the classes in `Storage/GameDb.cs`) needs a new migration; a test fails until you add one:
 
 ```bash
 dotnet tool restore                                   # once: installs dotnet-ef for this repo
 dotnet ef migrations add SomeName --project src/DivineRealm.Server --output-dir Storage/Migrations
 ```
+
+### Host the game server on a Linux machine
+
+The whole server (game server + PostgreSQL) runs in Docker on any Linux box; the only thing to install there is Docker (`sudo apt-get install docker.io docker-compose-v2`, then `sudo usermod -aG docker $USER` and log in again).
+
+```bash
+git clone https://github.com/Defectuous/DivineRealm.git ~/divinerealm
+cd ~/divinerealm
+cat > .env <<EOF
+POSTGRES_PASSWORD=$(openssl rand -base64 32 | tr -d '/+=')
+JWT_KEY=$(openssl rand -base64 48 | tr -d '/+=')
+COMPOSE_PROFILES=server
+SERVER_BIND=0.0.0.0
+DEV_LOGIN=true
+EOF
+chmod 600 .env
+docker compose up -d --build
+```
+
+Players on your home network then use `http://SERVER_IP:5248` in the client's start screen. To update the server to the latest code: `~/divinerealm/deploy/update.sh`.
+
+- The database listens only on the server itself; the game server reaches it over Docker's private network.
+- **Port 5248** is for your home network (and Tailscale). The name-only dev sign-in works there if `DEV_LOGIN=true`.
+- **Port 5249** is the public port, open only to the server itself, for an HTTPS proxy such as Tailscale Funnel. Dev sign-in is never allowed on it, because anyone could sign in as anyone.
+- `.env` settings are listed at the top of [docker-compose.yml](docker-compose.yml), including the Discord/Google keys.
 
 ### A first session
 
@@ -268,7 +276,8 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] Game server: Discord/Google/dev sign-in, one realm per account, catch-up on access, all actions on the server
   - [x] Client online mode: start screen, sign-in through the browser, realm played through the server
   - [x] PostgreSQL 18 in Docker, EF Core migrations, database on the Ubuntu home server
-  - [ ] Game server hosted on the Ubuntu server too
+  - [x] Game server hosted on the Ubuntu server (Docker), home-network access, public port without dev sign-in
+  - [ ] Tailscale access from anywhere; public HTTPS address
 - [ ] **Phase 4: Marketplace and direct trading**
 - [ ] **Phase 5: Async raids and defense** with battle reports
 - [ ] **Phase 6: Pacts, alliances, vassals, declared wars**
