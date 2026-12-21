@@ -1,3 +1,4 @@
+using DivineRealm.Client.Backends;
 using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Core;
 using DivineRealm.Sim.Definitions;
@@ -39,7 +40,7 @@ public partial class DetailPanel : PanelContainer
         _ascend.Pressed += () =>
         {
             if (_settlementId is { } id) // pattern: "if not None, call it id"
-                _session.Do((realm, data) => GodActions.Ascend(realm, data, id));
+                _ = _session.Do(new GameAction.Ascend(id)); // the result shows up in the chronicle
         };
         column.AddChild(_ascend);
 

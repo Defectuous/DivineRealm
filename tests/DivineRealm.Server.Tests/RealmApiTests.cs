@@ -116,6 +116,7 @@ public class RealmApiTests : IDisposable
         JsonNode bought = await Json(await client.PostAsJsonAsync("/api/realm/buy", new { itemId = "berry_thicket", quantity = 2 }));
 
         Assert.True((bool)bought["result"]!["success"]!, (string?)bought["result"]!["message"]);
+        Assert.False((bool)bought["result"]!["inChronicle"]!); // buying doesn't write history, so the client shows the message itself
         Assert.Equal(coins - 30, (long)bought["realm"]!["coins"]!);
         JsonNode reloaded = await Json(await client.GetAsync("/api/realm"));
         Assert.Equal(2, (int)reloaded["realm"]!["inventory"]!["cards"]!["berry_thicket"]!);

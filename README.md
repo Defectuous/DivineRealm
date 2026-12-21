@@ -4,7 +4,7 @@ An idle god-sim with asynchronous multiplayer, for PC (mobile later).
 
 You are a god who owns a private pocket world: a **realm**. Believers settle it, grow from barbarian tribes toward advanced civilizations, and pray. Their faith generates coins. You spend those coins on cards (buildings, creatures, plants, training methods, weapons) and place them into your realm. You can also give divine commands. The realm keeps living while you're offline. Later, gods will trade with each other, form pacts, and raid each other's realms.
 
-> **Status:** Phases 1 and 2 are complete. The game is playable single-player, in the terminal or the Godot client. Balance numbers are first-pass placeholders.
+> **Status:** Phases 1 and 2 are complete and Phase 3 (the server) is under way. The game is playable in the terminal or the Godot client, offline or online against a local server. Balance numbers are first-pass placeholders.
 
 ---
 
@@ -28,7 +28,31 @@ Open `client/DivineRealmGodot/project.godot` in the [Godot 4.8 .NET edition](htt
 Godot_v4.8-stable_mono_win64.exe --path client/DivineRealmGodot
 ```
 
-It plays the same simulation as the CLI, with a map: click regions and settlements for details, buy and place cards from the Shop and Cards tabs, issue divine commands, bless settlements, and pick the time speed in the top bar. Its save lives in `%APPDATA%\DivineRealm\realm.json` (separate from the CLI's). For testing, arguments after `--` are accepted: `--save PATH`, `--new NAME`, `--advance YEARS`, `--screenshot PATH`.
+It plays the same simulation as the CLI, with a map: click regions and settlements for details, buy and place cards from the Shop and Cards tabs, issue divine commands, bless settlements, and pick the time speed in the top bar.
+
+The start screen offers two ways to play:
+
+- **Play offline:** the realm is saved in `%APPDATA%\DivineRealm\realm.json` (separate from the CLI's) and simulated on your computer. The Realm tab has a sandbox to skip years.
+- **Play online:** the realm lives on a game server, which runs all the simulation; the client only shows it and sends your actions. Sign in with Discord or Google (opens your browser), or with any name on a development server. The sign-in is remembered in `%APPDATA%\DivineRealm\account.json`; **Sign out** forgets it.
+
+For testing, arguments after `--` are accepted, for example `--save PATH`, `--new NAME`, `--online URL --dev-login NAME`, `--buy ITEM`, `--advance YEARS`, `--screenshot PATH`. The full list is at the top of [Main.cs](client/DivineRealmGodot/scripts/Main.cs).
+
+### Run the game server
+
+```bash
+dotnet run --project src/DivineRealm.Server      # http://localhost:5248
+```
+
+In development the server keeps its data in a SQLite file (`src/DivineRealm.Server/divinerealm-dev.db`, not committed) and allows the name-only dev sign-in. Each account has one realm; it's caught up to the present whenever it's loaded, so idle realms cost nothing.
+
+To enable **Discord** sign-in, create an application at <https://discord.com/developers/applications>, add the redirect `http://localhost:5248/auth/callback/discord` under OAuth2, then store its keys outside the repo:
+
+```bash
+dotnet user-secrets --project src/DivineRealm.Server set "Auth:Discord:ClientId" "YOUR_ID"
+dotnet user-secrets --project src/DivineRealm.Server set "Auth:Discord:ClientSecret" "YOUR_SECRET"
+```
+
+**Google** works the same way: in the Google Cloud console create an OAuth client ID of type *Web application* with the redirect `http://localhost:5248/auth/callback/google`, and set `Auth:Google:ClientId` / `Auth:Google:ClientSecret`.
 
 ### A first session
 
@@ -100,7 +124,7 @@ log                         what happened
 - **C# / .NET 10 (LTS)** everywhere
 - **Simulation:** a pure class library with no engine, UI or network code, shared by every other part of the project
 - **Client:** Godot 4.8 (.NET edition)
-- **Server (planned):** ASP.NET Core + Entity Framework Core + PostgreSQL. The server is authoritative for all shared state.
+- **Server:** ASP.NET Core minimal APIs + Entity Framework Core (PostgreSQL in production, SQLite in development and tests), sign-in with Discord/Google and JWT tokens. The server is authoritative for all shared state.
 - **Tests:** xUnit
 - **Game data:** JSON files loaded with `System.Text.Json`, so balance can be tuned without recompiling
 - **Determinism:** randomness comes from our own seeded [PCG32](src/DivineRealm.Sim/Core/Pcg32.cs) generator, never `System.Random`, so the same seed gives the same realm on every platform. Coins and resources are integers (`long`).
@@ -115,15 +139,15 @@ src/
   DivineRealm.Sim/          Simulation core: models, tick engine, economy, ecosystem, combat
   DivineRealm.Data/         JSON game data and loaders (references Sim)
   DivineRealm.Cli/          Console app to play and test the simulation
+  DivineRealm.Server/       ASP.NET Core game server: accounts, sign-in, realms
 tests/
-  DivineRealm.Sim.Tests/    xUnit tests
+  DivineRealm.Sim.Tests/    xUnit tests for the simulation
+  DivineRealm.Server.Tests/ xUnit tests for the server API
 tools/
   BalanceRunner/            Runs long simulations and exports CSV for balancing
 client/
-  DivineRealmGodot/         Godot 4.8 .NET client (single-player)
+  DivineRealmGodot/         Godot 4.8 .NET client (offline or online)
 ```
-
-The server (`src/DivineRealm.Server/`) arrives in Phase 3.
 
 **Dependency rule:** `Sim` depends on nothing. Everything else may reference `Sim` and `Data`. `Sim` must never reference `Data`.
 
@@ -206,6 +230,9 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] Shop, inventory (cards and resources) and card placement on the map
   - [x] Divine commands (with map targeting), speed picker, realm tab (talents, army and formations, sandbox skip)
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.
+  - [x] Game server: Discord/Google/dev sign-in, one realm per account, catch-up on access, all actions on the server
+  - [x] Client online mode: start screen, sign-in through the browser, realm played through the server
+  - [ ] PostgreSQL setup, database migrations and hosting on the Ubuntu server
 - [ ] **Phase 4: Marketplace and direct trading**
 - [ ] **Phase 5: Async raids and defense** with battle reports
 - [ ] **Phase 6: Pacts, alliances, vassals, declared wars**

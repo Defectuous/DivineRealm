@@ -1,3 +1,4 @@
+using DivineRealm.Client.Backends;
 using DivineRealm.Sim.Engine;
 using DivineRealm.Sim.Models;
 using Godot;
@@ -10,7 +11,7 @@ namespace DivineRealm.Client.Ui;
 public partial class TopBar : PanelContainer
 {
     private readonly GameSession _session;
-    private readonly Label _name;
+    private readonly Label _name, _where;
     private readonly Label _date, _coins, _faith, _believers, _nextSeason;
     private readonly OptionButton _speed;
 
@@ -21,10 +22,15 @@ public partial class TopBar : PanelContainer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 36);
 
+        // Realm name, with "Online: server" or "Offline" underneath.
+        var nameBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, Alignment = BoxContainer.AlignmentMode.Center };
+        nameBox.AddThemeConstantOverride("separation", 0);
         _name = Kit.Label("", Kit.Gold, 24);
-        _name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _name.VerticalAlignment = VerticalAlignment.Center;
-        row.AddChild(_name);
+        nameBox.AddChild(_name);
+        _where = Kit.Label(session.IsOnline ? $"Online  ·  {session.Where}" : "Offline realm (saved on this computer)",
+                           session.IsOnline ? Kit.Good : Kit.Dim, 11);
+        nameBox.AddChild(_where);
+        row.AddChild(nameBox);
 
         // Tuple deconstruction: `var (box, value) = ...` unpacks like Python's `box, value = ...`.
         (VBoxContainer dateBox, _date) = Kit.Stat("Realm time", Kit.Text);
@@ -45,10 +51,11 @@ public partial class TopBar : PanelContainer
         _speed = new OptionButton();
         foreach (var option in session.Data.Balance.SpeedOptions)
             _speed.AddItem(option.CostPerDay == 0 ? $"x{option.Multiplier}  free" : $"x{option.Multiplier}  {option.CostPerDay:N0}/day");
-        _speed.ItemSelected += index =>
+        // An `async` lambda: it can await the server's answer without freezing the game.
+        _speed.ItemSelected += async index =>
         {
             int multiplier = _session.Data.Balance.SpeedOptions[(int)index].Multiplier;
-            if (!_session.Do((r, d) => Sim.Actions.GodActions.SetSpeed(r, d, multiplier)).Success)
+            if (!(await _session.Do(new GameAction.Speed(multiplier))).Success)
                 Refresh(); // refused (e.g. not enough coins): show the real speed again
         };
         speedBox.AddChild(_speed);
@@ -78,6 +85,10 @@ public partial class TopBar : PanelContainer
     }
 
     /// <summary>Only the countdown changes every second; called by Main's timer.</summary>
-    public void UpdateCountdown() =>
-        _nextSeason.Text = $"next season in {Fmt.Duration(_session.TimeToNextSeason())}";
+    public void UpdateCountdown()
+    {
+        TimeSpan left = _session.TimeToNextSeason();
+        _nextSeason.Text = left > TimeSpan.Zero ? $"next season in {Fmt.Duration(left)}"
+            : _session.IsOnline ? "new season: asking the server..." : "a new season begins...";
+    }
 }

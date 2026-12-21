@@ -1,21 +1,25 @@
+using DivineRealm.Client.Backends;
 using DivineRealm.Client.Map;
+using DivineRealm.Client.Net;
 using DivineRealm.Client.Ui;
 using DivineRealm.Data;
 using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
-using DivineRealm.Sim.Time;
 using Godot;
 
 namespace DivineRealm.Client;
 
 /// <summary>
-/// Root of the game window. Loads the game data and the realm (or asks for a new one),
-/// builds the screen, and keeps realm time flowing while the window is open.
+/// Root of the game window. Loads the game data, shows the start screen (online or
+/// offline), opens the realm through the chosen backend, builds the screen, and keeps
+/// realm time flowing while the window is open.
 ///
 /// Optional command-line arguments, given after "--" (handy for testing):
-///   --save PATH        use another save file instead of user://realm.json
-///   --new NAME         create a new realm with this name if there's no save
-///   --advance YEARS    sandbox: run years instantly on startup
+///   --save PATH        play offline with this save file (skips the start screen)
+///   --new NAME         create a realm with this name if there's none (offline unless --online)
+///   --online URL       play online on this server (skips the start screen)
+///   --dev-login NAME   with --online: sign in with the development login
+///   --advance YEARS    sandbox (offline): run years instantly on startup
 ///   --select ID        select a settlement or region (s1, r3) on startup
 ///   --tab N            show tab N on the right (0 details, 1 shop, 2 cards, 3 commands, 4 realm)
 ///   --tab-after N      the same, applied after the other test actions
@@ -24,10 +28,13 @@ namespace DivineRealm.Client;
 ///   --speed X          set the time speed (x1, x2, ...)
 ///   --command ID       issue a divine command (then --click picks its target)
 ///   --click ID         act as if that settlement or region was clicked on the map
-///   --screenshot PATH  save a PNG of the window after it has drawn, then quit
+///   --screenshot PATH  save a PNG of the window once it's ready, then quit
+///   --delay SECONDS    with --screenshot: wait this much longer first
 /// </summary>
 public partial class Main : Control
 {
+    private const string DefaultServer = "http://localhost:5248";
+
     private GameData _data = null!; // C#: "null!" = "set in _Ready, trust me" (no Python equivalent needed)
     private GameSession? _session;
     private TopBar? _topBar;
@@ -39,8 +46,12 @@ public partial class Main : Control
     private InventoryPanel? _inventory;
     private CommandsPanel? _commands;
     private RealmPanel? _realmPanel;
+    private Control? _overlay;     // the start screen or new-realm dialog, while shown
     private double _secondTimer;
+    private bool _readyForScreenshot;
     private readonly Dictionary<string, string> _args = new();
+
+    private static string UserPath(string file) => ProjectSettings.GlobalizePath($"user://{file}");
 
     // _Ready runs once when the node enters the scene, like __init__ for the scene tree.
     public override void _Ready()
@@ -52,6 +63,8 @@ public partial class Main : Control
         background.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(background);
 
+        if (_args.TryGetValue("screenshot", out string? shot)) TakeScreenshotAndQuit(shot);
+
         try
         {
             _data = GameDataLoader.LoadDefault();
@@ -62,59 +75,143 @@ public partial class Main : Control
             return;
         }
 
-        string savePath = _args.GetValueOrDefault("save") ?? ProjectSettings.GlobalizePath("user://realm.json");
-        _session = GameSession.Load(_data, savePath);
+        if (_args.TryGetValue("online", out string? url)) OpenOnlineFromArgs(url);
+        else if (_args.ContainsKey("save") || _args.ContainsKey("new")) OpenOffline();
+        else ShowStartScreen();
+    }
 
-        if (_session is not null) StartGame(isNew: false);
-        else if (_args.TryGetValue("new", out string? name)) StartNew(savePath, name);
+    // ================================================================ Choosing where the realm lives
+
+    private void ShowStartScreen()
+    {
+        var start = new StartScreen(DefaultServer, UserPath("account.json"));
+        start.OfflineChosen += OpenOffline;
+        start.SignedIn += (client, _) => OpenOnline(client);
+        ShowOverlay(start);
+    }
+
+    /// <summary>Offline: the realm in a save file on this computer.</summary>
+    private void OpenOffline()
+    {
+        string savePath = _args.GetValueOrDefault("save") ?? UserPath("realm.json");
+        if (LocalBackend.Open(_data, savePath) is { } existing)
+        {
+            StartGame(existing, isNew: false);
+        }
+        else if (_args.TryGetValue("new", out string? name))
+        {
+            StartGame(LocalBackend.Create(_data, savePath, name), isNew: true);
+        }
         else
         {
             var dialog = new NewRealmDialog();
-            dialog.Confirmed += chosen =>
-            {
-                dialog.QueueFree(); // remove the dialog from the scene (and free it)
-                StartNew(savePath, chosen);
-            };
-            AddChild(dialog);
+            dialog.Confirmed += chosen => StartGame(LocalBackend.Create(_data, savePath, chosen), isNew: true);
+            ShowOverlay(dialog);
         }
-
-        if (_args.TryGetValue("screenshot", out string? shot)) TakeScreenshotAndQuit(shot);
     }
 
-    private void StartNew(string savePath, string name)
+    /// <summary>Test path: --online URL [--dev-login NAME], or the saved sign-in for that server.</summary>
+    private async void OpenOnlineFromArgs(string url)
     {
-        _session = GameSession.CreateNew(_data, savePath, name);
-        StartGame(isNew: true);
+        try
+        {
+            var client = new ServerClient(url);
+            if (_args.TryGetValue("dev-login", out string? name)) client.SetToken(await client.DevLoginAsync(name));
+            else if (AccountStore.Load(UserPath("account.json")) is { } saved && saved.ServerUrl == client.BaseUrl) client.SetToken(saved.Token);
+            OpenOnline(client);
+        }
+        catch (ServerException ex)
+        {
+            ShowFatal(ex.Message);
+        }
     }
 
-    private void StartGame(bool isNew)
+    /// <summary>Online: the realm lives on the server. Load it, or found one if this account has none.</summary>
+    private async void OpenOnline(ServerClient client)
     {
-        GameSession session = _session!;
-        CatchUpResult away = session.CatchUp(); // offline catch-up before showing anything
+        var backend = new OnlineBackend(client);
+        try
+        {
+            if (await backend.TryLoadAsync() is { } reply)
+            {
+                StartGame(backend, reply, isNew: false);
+                return;
+            }
 
+            if (_args.TryGetValue("new", out string? name))
+            {
+                StartGame(backend, await backend.CreateAsync(name), isNew: true);
+                return;
+            }
+
+            var dialog = new NewRealmDialog();
+            dialog.Confirmed += async chosen =>
+            {
+                try
+                {
+                    StartGame(backend, await backend.CreateAsync(chosen), isNew: true);
+                }
+                catch (ServerException ex)
+                {
+                    ShowFatal(ex.Message);
+                }
+            };
+            ShowOverlay(dialog);
+        }
+        catch (ServerException ex)
+        {
+            ShowFatal(ex.Message);
+        }
+    }
+
+    /// <summary>Shows a full-window screen (start screen, dialog), replacing the previous one.</summary>
+    private void ShowOverlay(Control overlay)
+    {
+        _overlay?.QueueFree();
+        _overlay = overlay;
+        AddChild(overlay);
+        _readyForScreenshot = true;
+    }
+
+    // ================================================================ Starting the game
+
+    private async void StartGame(LocalBackend backend, bool isNew) => StartGame(backend, await backend.LoadAsync(), isNew);
+
+    private async void StartGame(IRealmBackend backend, BackendReply first, bool isNew)
+    {
+        _overlay?.QueueFree(); // remove the start screen / dialog
+        _overlay = null;
+
+        var session = new GameSession(_data, backend, first);
+        _session = session;
         BuildScreen(session);
 
         if (isNew)
         {
             _chronicle!.Note($"The realm of {session.Realm.Name} is born. Your believers' faith becomes coins.", Kit.Good);
         }
-        else if (away.Ticks > 0)
+        else if (first.Ticks > 0)
         {
-            _chronicle!.Note($"Welcome back. While you were away ({Fmt.Duration(away.RealTime)}), {away.Ticks:N0} season(s) passed.", Kit.Gold);
-            if (away.Capped) _chronicle.Note($"(Offline time is capped at {_data.Balance.MaxOfflineDays} days.)", Kit.Dim);
-            if (away.SpeedCost > 0) _chronicle.Note($"Time speed cost {away.SpeedCost:N0} coins.", Kit.Dim);
+            _chronicle!.Note($"Welcome back. While you were away ({Fmt.Duration(first.RealTime)}), {first.Ticks:N0} season(s) passed.", Kit.Gold);
+            if (first.Capped) _chronicle.Note($"(Offline time is capped at {_data.Balance.MaxOfflineDays} days.)", Kit.Dim);
+            if (first.SpeedCost > 0) _chronicle.Note($"Time speed cost {first.SpeedCost:N0} coins.", Kit.Dim);
         }
 
+        session.ConnectionProblem += message => _chronicle?.Note(message, Kit.Bad);
+
+        // Test arguments, in order. Online each one waits for the server's answer.
         if (_args.TryGetValue("select", out string? selectId)) Select(selectId);
         if (_args.TryGetValue("tab", out string? tab) && int.TryParse(tab, out int tabIndex) && _tabs is not null) _tabs.CurrentTab = tabIndex;
-        if (_args.TryGetValue("buy", out string? buyId)) session.Do((r, d) => GodActions.Buy(r, d, buyId));
+        if (_args.TryGetValue("buy", out string? buyId)) await session.Do(new GameAction.Buy(buyId));
         if (_args.TryGetValue("place", out string? placeId)) BeginPlacement(placeId);
-        if (_args.TryGetValue("speed", out string? speedText) && int.TryParse(speedText, out int speed)) session.Do((r, d) => GodActions.SetSpeed(r, d, speed));
-        if (_args.TryGetValue("command", out string? commandId)) BeginCommand(commandId);
-        if (_args.TryGetValue("click", out string? clickId)) OnMapClicked(clickId);
+        if (_args.TryGetValue("speed", out string? speedText) && int.TryParse(speedText, out int speed)) await session.Do(new GameAction.Speed(speed));
+        if (_args.TryGetValue("command", out string? commandId)) await BeginCommand(commandId);
+        if (_args.TryGetValue("click", out string? clickId)) await HandleMapClick(clickId);
         if (_args.TryGetValue("advance", out string? years) && int.TryParse(years, out int y) && y > 0)
             session.AdvanceYears(y);
         if (_args.TryGetValue("tab-after", out string? tabAfter) && int.TryParse(tabAfter, out int tabAfterIndex) && _tabs is not null) _tabs.CurrentTab = tabAfterIndex;
+
+        _readyForScreenshot = true;
     }
 
     private void BuildScreen(GameSession session)
@@ -171,7 +268,7 @@ public partial class Main : Control
         _map.SettlementClicked += OnMapClicked;
         _map.RegionClicked += OnMapClicked;
         _map.PlacementCancelled += CancelPick;
-        _commands.CommandRequested += BeginCommand;
+        _commands.CommandRequested += id => _ = BeginCommand(id);
         _shop.PlaceRequested += BeginPlacement;
         _inventory.PlaceRequested += BeginPlacement;
 
@@ -211,14 +308,14 @@ public partial class Main : Control
 
     // While the player is choosing where a card or command goes, this holds what to do
     // with the chosen region/settlement id. null = normal clicking (selection).
-    // C# vs Python: Func<string, ActionResult> is Callable[[str], ActionResult].
-    private Func<string, ActionResult>? _pendingAction;
+    // C# vs Python: Func<string, Task<ActionResult>> is Callable[[str], Awaitable[ActionResult]].
+    private Func<string, Task<ActionResult>>? _pendingAction;
 
     /// <summary>
     /// Asks the player to click a target on the map, then runs <paramref name="act"/> on it.
     /// Used for placing cards and for commands aimed at a region or settlement.
     /// </summary>
-    private void PickTarget(PlacementTarget target, string what, Func<string, ActionResult> act)
+    private void PickTarget(PlacementTarget target, string what, Func<string, Task<ActionResult>> act)
     {
         if (_map is null) return;
         _pendingAction = act;
@@ -233,11 +330,11 @@ public partial class Main : Control
         PlacementTarget target = Targets.For(item.Category);
         if (target is PlacementTarget.None or PlacementTarget.ArmyUnit) return; // weapons use the Cards tab
 
-        PickTarget(target, $"Placing {item.Name}", targetId => _session.Do((r, d) => GodActions.Place(r, d, itemId, targetId)));
+        PickTarget(target, $"Placing {item.Name}", targetId => _session.Do(new GameAction.Place(itemId, targetId)));
     }
 
     /// <summary>Issues a divine command, first asking for its target if it needs one.</summary>
-    private void BeginCommand(string commandId)
+    private async Task BeginCommand(string commandId)
     {
         if (_session is null) return;
         CommandDef command = _session.Data.CommandsById[commandId];
@@ -249,9 +346,9 @@ public partial class Main : Control
         };
 
         if (target == PlacementTarget.None)
-            _session.Do((r, d) => GodActions.IssueCommand(r, d, commandId, null)); // realm-wide: just do it
+            await _session.Do(new GameAction.Command(commandId, null)); // realm-wide: just do it
         else
-            PickTarget(target, $"Command \"{command.Name}\"", targetId => _session.Do((r, d) => GodActions.IssueCommand(r, d, commandId, targetId)));
+            PickTarget(target, $"Command \"{command.Name}\"", targetId => _session.Do(new GameAction.Command(commandId, targetId)));
     }
 
     private void CancelPick()
@@ -260,7 +357,9 @@ public partial class Main : Control
         _map?.EndPlacement();
     }
 
-    private void OnMapClicked(string id)
+    private void OnMapClicked(string id) => _ = HandleMapClick(id);
+
+    private async Task HandleMapClick(string id)
     {
         if (_pendingAction is null)
         {
@@ -268,7 +367,7 @@ public partial class Main : Control
             return;
         }
 
-        if (_pendingAction(id).Success)
+        if ((await _pendingAction(id)).Success)
         {
             CancelPick();
             Select(id); // show where it went
@@ -295,11 +394,11 @@ public partial class Main : Control
         if (_secondTimer < 1.0) return; // once a second is plenty
         _secondTimer = 0;
 
-        _session.CatchUp();       // runs any seasons now due (and redraws if so)
+        _session.Tick();          // fetches the realm when a season is due (and redraws)
         _topBar?.UpdateCountdown();
     }
 
-    // Save when the window is closed.
+    // Save when the window is closed (offline only; online the server already has it).
     public override void _Notification(int what)
     {
         if (what == NotificationWMCloseRequest) _session?.Save();
@@ -309,8 +408,10 @@ public partial class Main : Control
     {
         var label = Kit.Label(message, Kit.Bad, 16);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.VerticalAlignment = VerticalAlignment.Center;
         label.SetAnchorsPreset(LayoutPreset.FullRect);
-        AddChild(label);
+        ShowOverlay(label);
     }
 
     /// <summary>Reads "--key value" pairs from the arguments after "--".</summary>
@@ -325,8 +426,13 @@ public partial class Main : Control
     // signal into something you can await, so this waits for frames without blocking.
     private async void TakeScreenshotAndQuit(string path)
     {
+        // Wait until the screen is built (online that takes a server round trip), max ~20 s.
+        for (int i = 0; i < 1200 && !_readyForScreenshot; i++)
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         for (int i = 0; i < 5; i++)
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (_args.TryGetValue("delay", out string? delay) && double.TryParse(delay, out double seconds))
+            await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
         GetViewport().GetTexture().GetImage().SavePng(path);
         _session?.Save();
         GetTree().Quit();

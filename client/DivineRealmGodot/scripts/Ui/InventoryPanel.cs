@@ -1,3 +1,4 @@
+using DivineRealm.Client.Backends;
 using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Models;
@@ -86,7 +87,7 @@ public partial class InventoryPanel : ScrollContainer
             {
                 if (units.Selected < 0) return;
                 string unitId = _session.Realm.Army[units.Selected].Id;
-                _session.Do((r, d) => GodActions.Place(r, d, item.Id, unitId));
+                _ = _session.Do(new GameAction.Place(item.Id, unitId));
             };
             row.AddChild(units);
             row.AddChild(equip);
@@ -99,7 +100,7 @@ public partial class InventoryPanel : ScrollContainer
         }
 
         var sell = new Button { Text = $"Sell ({item.Price / 2:N0})", TooltipText = "Sell one card back for half its price.", SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        sell.Pressed += () => _session.Do((r, d) => GodActions.Sell(r, d, item.Id, 1));
+        sell.Pressed += () => _ = _session.Do(new GameAction.Sell(item.Id, 1));
         row.AddChild(sell);
         return row;
     }
@@ -115,11 +116,11 @@ public partial class InventoryPanel : ScrollContainer
         row.AddChild(Kit.Label($"{resource.SellPrice:N0} each", Kit.Gold, 13));
 
         var sellOne = new Button { Text = "Sell 1" };
-        sellOne.Pressed += () => _session.Do((r, d) => GodActions.Sell(r, d, resource.Id, 1));
+        sellOne.Pressed += () => _ = _session.Do(new GameAction.Sell(resource.Id, 1));
         row.AddChild(sellOne);
 
         var sellAll = new Button { Text = $"Sell all ({resource.SellPrice * amount:N0})" };
-        sellAll.Pressed += () => _session.Do((r, d) => GodActions.Sell(r, d, resource.Id, r.Inventory.ResourceAmount(resource.Id)));
+        sellAll.Pressed += () => _ = _session.Do(new GameAction.Sell(resource.Id, _session.Realm.Inventory.ResourceAmount(resource.Id)));
         row.AddChild(sellAll);
         return row;
     }

@@ -1,24 +1,38 @@
+using DivineRealm.Client.Backends;
+using DivineRealm.Client.Net;
 using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
-using DivineRealm.Sim.Engine;
-using DivineRealm.Sim.Generation;
 using DivineRealm.Sim.Models;
-using DivineRealm.Sim.Persistence;
-using DivineRealm.Sim.Time;
 
 namespace DivineRealm.Client;
 
 /// <summary>
-/// The open game: one realm, its game data and its save file. The UI never changes the
-/// realm directly; it goes through this class, which runs the action, saves, and raises
-/// <see cref="Changed"/> so every panel can redraw. No Godot types here on purpose: the
-/// same class could drive a server-backed realm in Phase 3.
+/// The open game. The UI never changes the realm directly: it calls <see cref="Do"/>, and
+/// this class hands the action to the backend (a local save file, or the game server),
+/// takes the up-to-date realm from the reply and raises <see cref="Changed"/> so every
+/// panel redraws. Panels don't know or care which backend is in use.
+///
+/// Online, <see cref="Realm"/> is a fresh object after every reply, so panels must read
+/// session.Realm each time instead of keeping their own reference to it.
 /// </summary>
 public sealed class GameSession
 {
+    /// <summary>How often, at most, to ask the server for news while waiting for a season.</summary>
+    private static readonly TimeSpan OnlinePollInterval = TimeSpan.FromSeconds(15);
+
+    private readonly IRealmBackend _backend;
+    private DateTimeOffset _lastRefresh = DateTimeOffset.MinValue;
+
     public GameData Data { get; }
-    public Realm Realm { get; }
-    public string SavePath { get; }
+    public Realm Realm { get; private set; }
+
+    public bool IsOnline => _backend.IsOnline;
+
+    /// <summary>"Offline" or the server address, for the top bar.</summary>
+    public string Where => _backend is OnlineBackend online ? online.Server.BaseUrl : "Offline";
+
+    /// <summary>True while a request is on its way (online actions take a moment).</summary>
+    public bool Busy { get; private set; }
 
     // C# vs Python: an `event` is a list of callbacks, like a simple observer:
     //   session.Changed += Redraw;      (subscribe, like callbacks.append(redraw))
@@ -35,47 +49,49 @@ public sealed class GameSession
     /// </summary>
     public event Action<ActionResult, bool>? ActionDone;
 
-    private GameSession(GameData data, Realm realm, string savePath)
+    /// <summary>Raised when the server couldn't be reached or refused us (message for the player).</summary>
+    public event Action<string>? ConnectionProblem;
+
+    public GameSession(GameData data, IRealmBackend backend, BackendReply first)
     {
         Data = data;
-        Realm = realm;
-        SavePath = savePath;
-    }
-
-    /// <summary>Opens the realm saved at <paramref name="savePath"/>, or returns null if there's none.</summary>
-    public static GameSession? Load(GameData data, string savePath) =>
-        File.Exists(savePath) ? new GameSession(data, RealmSerializer.Load(savePath), savePath) : null;
-
-    /// <summary>Creates a brand-new realm and saves it.</summary>
-    public static GameSession CreateNew(GameData data, string savePath, string name)
-    {
-        ulong seed = (ulong)DateTime.UtcNow.Ticks * 0x9E3779B97F4A7C15UL; // the clock, scrambled
-        Realm realm = RealmGenerator.Generate(data, seed, name, DateTimeOffset.UtcNow);
-        var session = new GameSession(data, realm, savePath);
-        session.Save();
-        return session;
-    }
-
-    public void Save()
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(SavePath))!);
-        RealmSerializer.Save(Realm, SavePath);
+        _backend = backend;
+        Realm = first.Realm;
+        _lastRefresh = DateTimeOffset.UtcNow;
     }
 
     /// <summary>
-    /// Runs every season owed since the realm was last simulated (real time keeps
-    /// flowing). Cheap to call often: it does nothing until a season is due.
+    /// Call about once a second. When a season is due, fetches the realm again: offline
+    /// that runs the simulation here; online it asks the server (rate-limited).
     /// </summary>
-    public CatchUpResult CatchUp()
+    public void Tick()
     {
-        CatchUpResult result = TimeController.CatchUp(Realm, Data, DateTimeOffset.UtcNow);
-        if (result.Ticks > 0 || result.SpeedCost > 0)
+        if (Busy || TimeToNextSeason() > TimeSpan.Zero) return;
+        if (IsOnline && DateTimeOffset.UtcNow - _lastRefresh < OnlinePollInterval) return;
+
+        // `_ =` starts the async work without waiting for it ("fire and forget").
+        // Godot runs the continuation back on the main thread, so it's safe to touch the UI.
+        _ = RefreshAsync();
+    }
+
+    /// <summary>Fetches the realm brought up to now.</summary>
+    public async Task RefreshAsync()
+    {
+        if (Busy) return;
+        Busy = true;
+        try
         {
-            Save();
-            if (result.Entries.Count > 0) NewEntries?.Invoke(result.Entries);
-            Changed?.Invoke();
+            Apply(await _backend.LoadAsync());
         }
-        return result;
+        catch (ServerException ex)
+        {
+            ConnectionProblem?.Invoke(ex.Message);
+        }
+        finally
+        {
+            Busy = false;
+            _lastRefresh = DateTimeOffset.UtcNow;
+        }
     }
 
     /// <summary>Real time until the next season begins at the current speed.</summary>
@@ -87,44 +103,69 @@ public sealed class GameSession
     }
 
     /// <summary>
-    /// Runs a god action (buy, place, ascend, ...) and, if it worked, saves and
-    /// notifies the UI. Example: session.Do((r, d) => GodActions.Buy(r, d, "shrine")).
+    /// Runs a god action, e.g. <c>await session.Do(new GameAction.Buy("shrine"))</c>.
+    /// The result says whether it worked and why not; it's also raised as ActionDone.
     /// </summary>
-    // C# vs Python: Func<Realm, GameData, ActionResult> is the type of a function taking
-    // (Realm, GameData) and returning ActionResult, like Callable[[Realm, GameData], ActionResult].
-    public ActionResult Do(Func<Realm, GameData, ActionResult> action)
+    // C# vs Python: `async Task<ActionResult>` is like `async def do(...) -> ActionResult`.
+    // Callers that don't need the result can just call it without await.
+    public async Task<ActionResult> Do(GameAction action)
     {
-        // Settle any time owed first, at the old speed and prices (like the CLI does
-        // before every command). Matters most when the action changes the speed.
-        CatchUp();
-
-        // The chronicle is capped, so compare the last entry rather than the count.
-        ChronicleEntry? lastBefore = Realm.Chronicle.Count > 0 ? Realm.Chronicle[^1] : null;
-        ActionResult result = action(Realm, Data);
-        bool wroteChronicle = false;
-        if (result.Success)
+        if (Busy)
         {
-            Save();
-            // Some actions (ascend, found a city) write to the chronicle; pass those on.
-            int start = lastBefore is null ? 0 : Realm.Chronicle.LastIndexOf(lastBefore) + 1;
-            if (start < Realm.Chronicle.Count)
-            {
-                wroteChronicle = true;
-                NewEntries?.Invoke(Realm.Chronicle.Skip(start).ToList());
-            }
-            Changed?.Invoke();
+            var wait = new ActionResult(false, "Still waiting for the last request; try again in a moment.");
+            ActionDone?.Invoke(wait, false);
+            return wait;
         }
-        ActionDone?.Invoke(result, wroteChronicle);
+
+        Busy = true;
+        ActionResult result;
+        bool inChronicle = false;
+        try
+        {
+            BackendReply reply = await _backend.ActAsync(action);
+            result = reply.Result ?? new ActionResult(false, "The server didn't answer the action.");
+            inChronicle = reply.ResultInChronicle;
+            Apply(reply);
+        }
+        catch (ServerException ex)
+        {
+            result = new ActionResult(false, ex.Message);
+            ConnectionProblem?.Invoke(ex.Message);
+        }
+        finally
+        {
+            Busy = false;
+            _lastRefresh = DateTimeOffset.UtcNow;
+        }
+
+        ActionDone?.Invoke(result, inChronicle);
         return result;
     }
 
-    /// <summary>SANDBOX: runs whole years instantly, for testing (like the CLI's "advance").</summary>
+    /// <summary>Takes a backend reply: the new realm plus any news, then tells the UI.</summary>
+    private void Apply(BackendReply reply)
+    {
+        Realm = reply.Realm;
+        if (reply.NewEntries.Count > 0) NewEntries?.Invoke(reply.NewEntries);
+        Changed?.Invoke();
+    }
+
+    /// <summary>True when the sandbox (skip years) is allowed: offline only.</summary>
+    public bool CanUseSandbox => _backend is LocalBackend;
+
+    /// <summary>SANDBOX: runs whole years instantly, for testing. Offline only.</summary>
     public void AdvanceYears(int years)
     {
-        List<ChronicleEntry> entries = TickEngine.Advance(Realm, Data, (long)years * Realm.TicksPerYear);
-        Save();
+        if (_backend is not LocalBackend local) return;
+        List<ChronicleEntry> entries = local.AdvanceYears(years);
         if (entries.Count > 0) NewEntries?.Invoke(entries);
         Changed?.Invoke();
+    }
+
+    /// <summary>Saves an offline realm (online realms live on the server).</summary>
+    public void Save()
+    {
+        if (_backend is LocalBackend local) local.Save();
     }
 
     /// <summary>Lets panels ask for a redraw after changing view-only state.</summary>

@@ -1,3 +1,4 @@
+using DivineRealm.Client.Backends;
 using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Models;
@@ -95,13 +96,13 @@ public partial class ShopPanel : VBoxContainer
         root.AddChild(price);
 
         var buy = new Button { Text = "Buy", CustomMinimumSize = new Vector2(56, 0), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        buy.Pressed += () => _session.Do((r, d) => GodActions.Buy(r, d, item.Id));
+        buy.Pressed += () => _ = _session.Do(new GameAction.Buy(item.Id));
         root.AddChild(buy);
 
         var buyPlace = new Button { Text = "Buy & place", Visible = Targets.For(item.Category) != PlacementTarget.ArmyUnit, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        buyPlace.Pressed += () =>
+        buyPlace.Pressed += async () =>
         {
-            if (_session.Do((r, d) => GodActions.Buy(r, d, item.Id)).Success)
+            if ((await _session.Do(new GameAction.Buy(item.Id))).Success)
                 PlaceRequested?.Invoke(item.Id);
         };
         root.AddChild(buyPlace);

@@ -1,3 +1,4 @@
+using DivineRealm.Client.Backends;
 using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Engine;
@@ -41,9 +42,13 @@ public partial class RealmPanel : ScrollContainer
         _army.AddThemeConstantOverride("separation", 6);
         column.AddChild(_army);
 
-        column.AddChild(new HSeparator());
-        column.AddChild(Kit.Label("Sandbox (testing)", Kit.Gold, 16));
-        column.AddChild(Wrapped(Kit.Label("Runs years instantly, like the CLI's advance command. Handy for testing balance; it skips the real-time wait.", Kit.Dim, 12)));
+        // The sandbox only exists offline: online, the server owns time.
+        var sandboxBox = new VBoxContainer { Visible = session.CanUseSandbox };
+        sandboxBox.AddThemeConstantOverride("separation", 8);
+        column.AddChild(sandboxBox);
+        sandboxBox.AddChild(new HSeparator());
+        sandboxBox.AddChild(Kit.Label("Sandbox (testing, offline only)", Kit.Gold, 16));
+        sandboxBox.AddChild(Wrapped(Kit.Label("Runs years instantly, like the CLI's advance command. Handy for testing balance; it skips the real-time wait.", Kit.Dim, 12)));
         var sandbox = new HBoxContainer();
         sandbox.AddThemeConstantOverride("separation", 8);
         var years = new SpinBox { MinValue = 1, MaxValue = 1000, Value = 10 };
@@ -52,7 +57,7 @@ public partial class RealmPanel : ScrollContainer
         sandbox.AddChild(years);
         sandbox.AddChild(Kit.Label("years", Kit.Text, 14));
         sandbox.AddChild(skip);
-        column.AddChild(sandbox);
+        sandboxBox.AddChild(sandbox);
 
         session.Changed += Refresh;
         Refresh();
@@ -117,7 +122,7 @@ public partial class RealmPanel : ScrollContainer
             }
             string unitId = u.Id;
             formations.ItemSelected += index =>
-                _session.Do((r, d) => GodActions.SetFormation(r, d, unitId, unlocked[(int)index].Id));
+                _ = _session.Do(new GameAction.Formation(unitId, unlocked[(int)index].Id));
             row.AddChild(formations);
             _army.AddChild(row);
         }

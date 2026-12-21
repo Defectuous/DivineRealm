@@ -19,7 +19,8 @@ public sealed record RealmEnvelope(
     IReadOnlyList<ChronicleEntry> NewEntries);
 
 public sealed record CatchUpInfo(long Ticks, double RealSeconds, long SpeedCost, bool Capped);
-public sealed record ActionInfo(bool Success, string Message);
+/// <summary>A god action's outcome. InChronicle: the action itself wrote history (e.g. a blessing), so clients needn't repeat the message.</summary>
+public sealed record ActionInfo(bool Success, string Message, bool InChronicle);
 
 /// <summary>
 /// The authority over every realm. Each request: load the realm, simulate up to "now"
@@ -77,9 +78,10 @@ public sealed class RealmService(GameDb db, GameData data, TimeProvider clock)
             {
                 ChronicleEntry? lastBefore = realm.Chronicle.Count > 0 ? realm.Chronicle[^1] : null;
                 ActionResult outcome = action(realm, data);
-                result = new ActionInfo(outcome.Success, outcome.Message);
                 int start = lastBefore is null ? 0 : realm.Chronicle.LastIndexOf(lastBefore) + 1;
-                entries.AddRange(realm.Chronicle.Skip(start));
+                var written = realm.Chronicle.Skip(start).ToList();
+                entries.AddRange(written);
+                result = new ActionInfo(outcome.Success, outcome.Message, InChronicle: written.Count > 0);
             }
 
             bool changed = caughtUp.Ticks > 0 || caughtUp.SpeedCost > 0 || result?.Success == true;
