@@ -281,7 +281,8 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] PostgreSQL 18 in Docker, EF Core migrations, database on the Ubuntu home server
   - [x] Game server hosted on the Ubuntu server (Docker), home-network access, public port without dev sign-in
   - [x] Tailscale access from anywhere
-  - [ ] Public HTTPS address (Tailscale Funnel) with Discord/Google sign-in
+  - [x] Public HTTPS address (Tailscale Funnel), dev sign-in refused there
+  - [ ] Discord/Google sign-in on the hosted server
 - [ ] **Phase 4: Marketplace and direct trading**
 - [ ] **Phase 5: Async raids and defense** with battle reports
 - [ ] **Phase 6: Pacts, alliances, vassals, declared wars**
