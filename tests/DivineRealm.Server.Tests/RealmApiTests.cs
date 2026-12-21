@@ -187,11 +187,11 @@ public class RealmApiTests : IDisposable
         Assert.True((bool)set["result"]!["success"]!, (string?)set["result"]!["message"]);
         long coinsBefore = (long)set["realm"]!["coins"]!;
 
-        _server.Clock.Advance(TimeSpan.FromHours(6)); // a quarter day at x2 (30 coins/day)
+        _server.Clock.Advance(TimeSpan.FromHours(6)); // a quarter day at x2 (15 coins/day)
         JsonNode loaded = await Json(await client.GetAsync("/api/realm"));
 
         Assert.Equal(12, (long)loaded["catchUp"]!["ticks"]!);       // twice as many seasons
-        Assert.Equal(8, (long)loaded["catchUp"]!["speedCost"]!);    // ceil(30 / 4)
+        Assert.Equal(4, (long)loaded["catchUp"]!["speedCost"]!);    // ceil(15 / 4)
         Assert.True((long)loaded["realm"]!["coins"]! < coinsBefore + 1000); // charged (faith also came in)
     }
 }

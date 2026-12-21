@@ -69,10 +69,10 @@
   "maxOfflineDays": 90,
   "speedOptions": [
     { "multiplier": 1, "costPerDay": 0 },
-    { "multiplier": 2, "costPerDay": 30 },
-    { "multiplier": 5, "costPerDay": 150 },
-    { "multiplier": 10, "costPerDay": 400 },
-    { "multiplier": 50, "costPerDay": 5000 },
+    { "multiplier": 2, "costPerDay": 15 },
+    { "multiplier": 5, "costPerDay": 75 },
+    { "multiplier": 10, "costPerDay": 200 },
+    { "multiplier": 50, "costPerDay": 2500 },
   ],
 
   // ---- Military ----

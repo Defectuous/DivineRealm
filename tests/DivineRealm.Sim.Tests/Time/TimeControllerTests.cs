@@ -48,7 +48,7 @@ public class TimeControllerTests
         CatchUpResult result = TimeController.CatchUp(realm, Data, Start.AddHours(12));
 
         Assert.Equal(24, result.Ticks);           // 12 hours × 2
-        Assert.Equal(costPerDay / 2, result.SpeedCost); // half a day's cost
+        Assert.Equal((long)Math.Ceiling(costPerDay / 2.0), result.SpeedCost); // half a day's cost, rounded up
         Assert.False(result.SpeedDropped);
     }
 
