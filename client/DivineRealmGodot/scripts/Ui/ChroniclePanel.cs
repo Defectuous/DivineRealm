@@ -32,6 +32,11 @@ public partial class ChroniclePanel : PanelContainer
         {
             foreach (ChronicleEntry e in entries) Append(e);
         };
+        // Results of the god's own actions ("Bought 1× Shrine", "Not enough coins").
+        session.ActionDone += (result, wroteChronicle) =>
+        {
+            if (!wroteChronicle) Note(result.Message, result.Success ? Kit.Good : Kit.Bad);
+        };
     }
 
     /// <summary>Adds a plain message that isn't part of the realm's history (e.g. "welcome back").</summary>

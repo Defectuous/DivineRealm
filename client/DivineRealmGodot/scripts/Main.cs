@@ -1,3 +1,4 @@
+using DivineRealm.Client.Map;
 using DivineRealm.Client.Ui;
 using DivineRealm.Data;
 using DivineRealm.Sim.Definitions;
@@ -14,6 +15,7 @@ namespace DivineRealm.Client;
 ///   --save PATH        use another save file instead of user://realm.json
 ///   --new NAME         create a new realm with this name if there's no save
 ///   --advance YEARS    sandbox: run years instantly on startup
+///   --select ID        select a settlement or region (s1, r3) on startup
 ///   --screenshot PATH  save a PNG of the window after it has drawn, then quit
 /// </summary>
 public partial class Main : Control
@@ -22,6 +24,8 @@ public partial class Main : Control
     private GameSession? _session;
     private TopBar? _topBar;
     private ChroniclePanel? _chronicle;
+    private MapView? _map;
+    private DetailPanel? _details;
     private double _secondTimer;
     private readonly Dictionary<string, string> _args = new();
 
@@ -89,14 +93,15 @@ public partial class Main : Control
 
         if (_args.TryGetValue("advance", out string? years) && int.TryParse(years, out int y) && y > 0)
             session.AdvanceYears(y);
+        if (_args.TryGetValue("select", out string? selectId)) Select(selectId);
     }
 
     private void BuildScreen(GameSession session)
     {
         var margin = new MarginContainer();
         margin.SetAnchorsPreset(LayoutPreset.FullRect);
-        foreach (string side in new[] { "left", "right", "top", "bottom" })
-            margin.AddThemeConstantOverride($"margin_{side}", 12);
+        foreach (string edge in new[] { "left", "right", "top", "bottom" })
+            margin.AddThemeConstantOverride($"margin_{edge}", 12);
         AddChild(margin);
 
         var column = new VBoxContainer();
@@ -109,19 +114,37 @@ public partial class Main : Control
         var body = new HSplitContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         column.AddChild(body);
 
-        // Left: the realm (the map arrives in the next step).
-        var placeholder = Kit.Label("The map of your realm will appear here.", Kit.Dim, 18);
-        placeholder.HorizontalAlignment = HorizontalAlignment.Center;
-        placeholder.VerticalAlignment = VerticalAlignment.Center;
-        placeholder.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        placeholder.SizeFlagsVertical = SizeFlags.ExpandFill;
-        PanelContainer mapCard = Kit.Card(placeholder);
+        // Left: the map of the realm.
+        _map = new MapView(session);
+        PanelContainer mapCard = Kit.Card(_map, 4);
         mapCard.SizeFlagsHorizontal = SizeFlags.ExpandFill; // the map takes the spare width
         body.AddChild(mapCard);
 
-        // Right: the chronicle.
-        _chronicle = new ChroniclePanel(session) { CustomMinimumSize = new Vector2(480, 0), SizeFlagsHorizontal = SizeFlags.Fill };
-        body.AddChild(_chronicle);
+        // Right: details of whatever is selected, above the chronicle.
+        var side = new VSplitContainer { CustomMinimumSize = new Vector2(480, 0), SizeFlagsHorizontal = SizeFlags.Fill };
+        body.AddChild(side);
+        _details = new DetailPanel(session) { CustomMinimumSize = new Vector2(0, 430) };
+        side.AddChild(_details);
+        _chronicle = new ChroniclePanel(session) { SizeFlagsVertical = SizeFlags.ExpandFill };
+        side.AddChild(_chronicle);
+
+        // Clicking the map selects; the details panel follows the selection.
+        _map.SettlementClicked += Select;
+        _map.RegionClicked += Select;
+
+        // Start with the most advanced settlement selected.
+        var first = session.Realm.Settlements.OrderByDescending(s => s.Stage).ThenByDescending(s => s.Population).FirstOrDefault();
+        Select(first?.Id ?? session.Realm.Regions[0].Id);
+    }
+
+    /// <summary>Selects a settlement or region by id (settlement ids start with "s", regions with "r").</summary>
+    private void Select(string id)
+    {
+        if (_map is null || _details is null) return;
+        _map.SelectedId = id;
+        if (_session!.Realm.FindSettlement(id) is not null) _details.ShowSettlement(id);
+        else _details.ShowRegion(id);
+        _map.QueueRedraw();
     }
 
     // _Process runs every frame; delta is the seconds since the last frame.

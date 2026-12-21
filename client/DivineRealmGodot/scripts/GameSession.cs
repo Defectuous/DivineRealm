@@ -29,6 +29,12 @@ public sealed class GameSession
     /// <summary>Raised with new chronicle entries (from time passing or actions).</summary>
     public event Action<IReadOnlyList<ChronicleEntry>>? NewEntries;
 
+    /// <summary>
+    /// Raised after every god action with its result, and whether it already wrote to
+    /// the chronicle (so the UI doesn't report the same thing twice).
+    /// </summary>
+    public event Action<ActionResult, bool>? ActionDone;
+
     private GameSession(GameData data, Realm realm, string savePath)
     {
         Data = data;
@@ -88,15 +94,23 @@ public sealed class GameSession
     // (Realm, GameData) and returning ActionResult, like Callable[[Realm, GameData], ActionResult].
     public ActionResult Do(Func<Realm, GameData, ActionResult> action)
     {
-        int before = Realm.Chronicle.Count;
+        // The chronicle is capped, so compare the last entry rather than the count.
+        ChronicleEntry? lastBefore = Realm.Chronicle.Count > 0 ? Realm.Chronicle[^1] : null;
         ActionResult result = action(Realm, Data);
+        bool wroteChronicle = false;
         if (result.Success)
         {
             Save();
             // Some actions (ascend, found a city) write to the chronicle; pass those on.
-            if (Realm.Chronicle.Count > before) NewEntries?.Invoke(Realm.Chronicle.Skip(before).ToList());
+            int start = lastBefore is null ? 0 : Realm.Chronicle.LastIndexOf(lastBefore) + 1;
+            if (start < Realm.Chronicle.Count)
+            {
+                wroteChronicle = true;
+                NewEntries?.Invoke(Realm.Chronicle.Skip(start).ToList());
+            }
             Changed?.Invoke();
         }
+        ActionDone?.Invoke(result, wroteChronicle);
         return result;
     }
 

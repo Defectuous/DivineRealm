@@ -202,7 +202,7 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] Tiers 6–10, blessing costs doubling per tier, a wonder for each new tier
 - [ ] **Phase 2: Godot single-player client**
   - [x] Project, real-time game loop, autosave, top bar, chronicle, new-realm screen
-  - [ ] Map view of regions and settlements
+  - [x] Map view of regions and settlements, details panel, blessing (ascend) button
   - [ ] Shop, inventory and card placement
   - [ ] Settlements (ascend, commands), speed controls
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.
