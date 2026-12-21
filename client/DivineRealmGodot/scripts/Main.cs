@@ -31,6 +31,7 @@ namespace DivineRealm.Client;
 ///   --screenshot PATH  save a PNG of the window once it's ready, then quit
 ///   --delay SECONDS    with --screenshot: wait this much longer first
 ///   --zoom FACTOR      zoom the map in (1 = whole realm), centred
+///   --announce         show the "new season" banner and message (to test them)
 /// </summary>
 public partial class Main : Control
 {
@@ -200,8 +201,25 @@ public partial class Main : Control
 
         session.ConnectionProblem += message => _chronicle?.Note(message, Kit.Bad);
 
+        // When a new season arrives while playing, announce it on the map and in the chronicle.
+        // (On load, "Welcome back" already says how much time passed.)
+        long lastTick = session.Realm.Tick;
+        session.Changed += () =>
+        {
+            Sim.Models.Realm realm = session.Realm;
+            if (realm.Tick <= lastTick) return;
+            lastTick = realm.Tick;
+            _map?.AnnounceSeason(realm.Season);
+            _chronicle?.Note(Kit.SeasonText(realm.Season).Sentence, Kit.SeasonColor(realm.Season));
+        };
+
         // Test arguments, in order. Online each one waits for the server's answer.
         if (_args.TryGetValue("select", out string? selectId)) Select(selectId);
+        if (_args.ContainsKey("announce"))
+        {
+            _map?.AnnounceSeason(session.Realm.Season);
+            _chronicle?.Note(Kit.SeasonText(session.Realm.Season).Sentence, Kit.SeasonColor(session.Realm.Season));
+        }
         if (_args.TryGetValue("zoom", out string? zoom) && float.TryParse(zoom, System.Globalization.CultureInfo.InvariantCulture, out float z)) _map?.ZoomCenter(z);
         if (_args.TryGetValue("tab", out string? tab) && int.TryParse(tab, out int tabIndex) && _tabs is not null) _tabs.CurrentTab = tabIndex;
         if (_args.TryGetValue("buy", out string? buyId)) await session.Do(new GameAction.Buy(buyId));
@@ -420,8 +438,13 @@ public partial class Main : Control
     private void ParseArgs()
     {
         string[] args = OS.GetCmdlineUserArgs();
-        for (int i = 0; i + 1 < args.Length; i++)
-            if (args[i].StartsWith("--")) _args[args[i][2..]] = args[i + 1];
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (!args[i].StartsWith("--")) continue;
+            // "--key value", or a bare "--flag" (followed by another --option or nothing).
+            bool hasValue = i + 1 < args.Length && !args[i + 1].StartsWith("--");
+            _args[args[i][2..]] = hasValue ? args[i + 1] : "";
+        }
     }
 
     // C# vs Python: `async` / `await` work like Python's asyncio. ToSignal turns a Godot

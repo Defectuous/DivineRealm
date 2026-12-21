@@ -123,4 +123,13 @@ public static class Kit
         Sim.Models.Season.Autumn => new Color("#e08a3c"),
         _ => new Color("#a9d4ec"), // winter
     };
+
+    /// <summary>What a season means for believers, short (for the map badge) and as a sentence.</summary>
+    public static (string Short, string Sentence) SeasonText(Sim.Models.Season season) => season switch
+    {
+        Sim.Models.Season.Spring => ("animals breed, plants regrow", "Spring has come: animals breed and plants regrow."),
+        Sim.Models.Season.Summer => ("fields growing", "Summer has come: the fields are growing."),
+        Sim.Models.Season.Autumn => ("harvest time: the most food of the year", "Autumn has come: harvest time, the most food of the year."),
+        _ => ("fields frozen: believers live on stored food", "Winter has come: the fields are frozen, and believers live on stored food."),
+    };
 }

@@ -146,6 +146,7 @@ public partial class MapView : Control
             DrawSettlement(s, ToScreen(HexGeometry.Center(map.Width, hex)), font);
 
         DrawSeasonBadge(font, Placement == PlacementTarget.None ? 12 : 44);
+        DrawSeasonBanner(font);
 
         if (Placement == PlacementTarget.None)
         {
@@ -399,19 +400,52 @@ public partial class MapView : Control
     /// <summary>The season's name, and what it means for believers, in the map's top-left corner.</summary>
     private void DrawSeasonBadge(Font font, float top)
     {
-        (string name, string hint) = _season switch
-        {
-            Season.Spring => ("SPRING", "animals breed, plants regrow"),
-            Season.Summer => ("SUMMER", "fields growing"),
-            Season.Autumn => ("AUTUMN", "harvest time: the most food of the year"),
-            _ => ("WINTER", "fields frozen: believers live on stored food"),
-        };
+        string name = _season.ToString().ToUpperInvariant();
+        string hint = Kit.SeasonText(_season).Short;
         Color color = Kit.SeasonColor(_season);
         var box = new Rect2(12, top, 10 + font.GetStringSize(hint, HorizontalAlignment.Left, -1, 12).X + 14, 44);
         DrawRect(box, new Color(0.06f, 0.08f, 0.1f, 0.72f));
         DrawRect(new Rect2(box.Position, new Vector2(4, box.Size.Y)), color); // coloured edge
         DrawString(font, box.Position + new Vector2(14, 19), name, HorizontalAlignment.Left, -1, 15, color);
         DrawString(font, box.Position + new Vector2(14, 36), hint, HorizontalAlignment.Left, -1, 12, Kit.Dim);
+    }
+
+    // ---- The "Autumn has come" banner ----
+    private Season _bannerSeason;
+    private double _bannerAge = double.MaxValue; // seconds since it appeared; MaxValue = hidden
+    private const double BannerSeconds = 4.5;
+
+    /// <summary>Shows a big banner announcing <paramref name="season"/> for a few seconds.</summary>
+    public void AnnounceSeason(Season season)
+    {
+        _bannerSeason = season;
+        _bannerAge = 0;
+        QueueRedraw();
+    }
+
+    // _Process runs every frame; only while the banner shows does the map need redrawing.
+    public override void _Process(double delta)
+    {
+        if (_bannerAge > BannerSeconds) return;
+        _bannerAge += delta;
+        QueueRedraw();
+    }
+
+    private void DrawSeasonBanner(Font font)
+    {
+        if (_bannerAge > BannerSeconds) return;
+        // Fade in for 0.4 s, hold, fade out over the last second.
+        float alpha = (float)Math.Min(Math.Min(_bannerAge / 0.4, 1), Math.Max(0, (BannerSeconds - _bannerAge) / 1.0));
+        Color color = Kit.SeasonColor(_bannerSeason);
+        string title = $"{_bannerSeason} has come";
+        string hint = Kit.SeasonText(_bannerSeason).Short;
+
+        var box = new Rect2(Size.X / 2 - 260, Size.Y * 0.2f, 520, 92);
+        DrawRect(box, new Color(0.05f, 0.07f, 0.09f, 0.8f * alpha));
+        DrawRect(new Rect2(box.Position, new Vector2(box.Size.X, 3)), new Color(color, alpha));
+        DrawRect(new Rect2(box.Position + new Vector2(0, box.Size.Y - 3), new Vector2(box.Size.X, 3)), new Color(color, alpha));
+        DrawString(font, box.Position + new Vector2(0, 46), title, HorizontalAlignment.Center, box.Size.X, 32, new Color(color, alpha));
+        DrawString(font, box.Position + new Vector2(0, 74), hint, HorizontalAlignment.Center, box.Size.X, 15, new Color(Kit.Text, alpha));
     }
 
     private Vector2[] HexOutline(Vector2 center, float size) =>
