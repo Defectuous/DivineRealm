@@ -151,7 +151,10 @@ public sealed class GameData
             if (s.Diet == Diet.Grazer && s.Prey.Count > 0) errors.Add($"species '{s.Id}': grazer can't have prey");
             if (s.Huntable && s.MeatPerHead <= 0) errors.Add($"species '{s.Id}': huntable but meatPerHead is 0");
             foreach (string prey in s.Prey)
-                if (!SpeciesById.ContainsKey(prey)) errors.Add($"species '{s.Id}': unknown prey '{prey}'");
+            {
+                if (!SpeciesById.TryGetValue(prey, out SpeciesDef? preyDef)) errors.Add($"species '{s.Id}': unknown prey '{prey}'");
+                else if (preyDef.MeatPerHead <= 0) errors.Add($"species '{s.Id}': prey '{prey}' needs meatPerHead > 0");
+            }
         }
 
         // --- Buildings ---

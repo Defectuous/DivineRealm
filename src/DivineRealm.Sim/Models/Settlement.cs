@@ -26,4 +26,13 @@ public sealed class Settlement
 
     /// <summary>0.0 (collapse / civil war) to 1.0 (perfectly stable).</summary>
     public double Stability { get; set; } = 1.0;
+
+    /// <summary>Accumulated knowledge; needed to advance to later stages.</summary>
+    public double Knowledge { get; set; }
+
+    /// <summary>Training method placed on this settlement, or null. Turns believers into soldiers.</summary>
+    public string? TrainingId { get; set; }
+
+    /// <summary>Fraction of a soldier trained so far (carried between seasons).</summary>
+    public double RecruitProgress { get; set; }
 }

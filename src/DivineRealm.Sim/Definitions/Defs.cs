@@ -68,13 +68,16 @@ public sealed record SpeciesDef
     public required double StartDensityPerKm2 { get; init; }
     public required double BirthRatePerYear { get; init; }
     public required double DeathRatePerYear { get; init; }
-    /// <summary>Grazers: vegetation eaten per head per season. Predators: prey heads eaten per head per season.</summary>
+    /// <summary>Grazers: vegetation eaten per head per season. Predators: meat eaten per head per season.</summary>
     public required double FoodPerSeason { get; init; }
     /// <summary>Species ids this predator eats (empty for grazers).</summary>
     public List<string> Prey { get; init; } = [];
     public bool Huntable { get; init; }
     public double MeatPerHead { get; init; }
-    /// <summary>Believers killed per animal per season (predators only).</summary>
+    /// <summary>
+    /// Predators only: share of a settlement killed per season =
+    /// DangerPerSeason × (this predator's head count per km² in the region).
+    /// </summary>
     public double DangerPerSeason { get; init; }
 }
 

@@ -20,4 +20,10 @@ public sealed class Region
     /// <summary>Ids of regions that share a border with this one.</summary>
     // `= []` gives an empty list by default, like `field(default_factory=list)`.
     public List<string> NeighborIds { get; init; } = [];
+
+    /// <summary>
+    /// Plant life currently standing in the region (fodder units). Grazers eat it;
+    /// it regrows each season up to the biome's capacity.
+    /// </summary>
+    public double Vegetation { get; set; }
 }

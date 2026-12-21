@@ -28,6 +28,8 @@ public sealed record BalanceDef
     public required List<double> SeasonBirthFactors { get; init; }
     /// <summary>Vegetation never falls below this fraction of capacity (roots and seeds survive).</summary>
     public required double VegetationSeedBank { get; init; }
+    /// <summary>Share of standing vegetation grazers can reach per season.</summary>
+    public required double MaxGrazingFraction { get; init; }
     public required double MaxPredationFraction { get; init; }
     public required double AnimalStarvationPerSeason { get; init; }
     public required double ExtinctionThreshold { get; init; }

@@ -12,6 +12,9 @@ public sealed class Realm
     /// <summary>Seasons per realm year. One tick is one season.</summary>
     public const int TicksPerYear = 4;
 
+    /// <summary>Ticks per real day at x1 speed (one season per real hour).</summary>
+    public const int TicksPerRealDay = 24;
+
     /// <summary>
     /// Save format version. Bump it whenever the shape of saved data changes,
     /// so the loader can upgrade or reject old files instead of misreading them.
@@ -65,14 +68,61 @@ public sealed class Realm
 
     public long Coins { get; set; }
 
+    /// <summary>Fraction of a coin earned but not yet paid out (coins are whole numbers).</summary>
+    public double CoinFraction { get; set; }
+
+    /// <summary>The Growth Road Tier 5 settlements will advance into, once the god chooses one.</summary>
+    public CivStage? ChosenRoad { get; set; }
+
+    /// <summary>When the god first reached Demigod status (faith ≥ 1,000 coins/day), or null.</summary>
+    public long? DemigodSinceTick { get; set; }
+
+    /// <summary>Next number for each id prefix ("s" → s1, s2, ...), so ids are never reused.</summary>
+    public Dictionary<string, int> IdCounters { get; init; } = [];
+
     public List<Region> Regions { get; init; } = [];
     public List<Settlement> Settlements { get; init; } = [];
     public List<SpeciesPopulation> Species { get; init; } = [];
     public List<PlacedBuilding> Buildings { get; init; } = [];
     public List<ArmyUnit> Army { get; init; } = [];
     public Inventory Inventory { get; init; } = new();
+    public List<ActiveCommand> ActiveCommands { get; init; } = [];
+
+    /// <summary>Recent history, oldest first. Trimmed to BalanceDef.ChronicleLength.</summary>
+    public List<ChronicleEntry> Chronicle { get; init; } = [];
+
+    // ---- Helpers ----
+
+    /// <summary>Makes a new unique id with the given prefix: "s" → "s1", then "s2", ...</summary>
+    public string NewId(string prefix)
+    {
+        int next = IdCounters.GetValueOrDefault(prefix) + 1;
+        IdCounters[prefix] = next;
+        return prefix + next;
+    }
+
+    /// <summary>Adds a chronicle entry at the current tick, dropping the oldest beyond maxLength.</summary>
+    public void AddChronicle(string text, int maxLength)
+    {
+        Chronicle.Add(new ChronicleEntry(Tick, text));
+        if (Chronicle.Count > maxLength)
+            Chronicle.RemoveRange(0, Chronicle.Count - maxLength);
+    }
+
+    // C# vs Python: FirstOrDefault(pred) is like next((x for x in items if pred(x)), None).
+    // StringComparison.OrdinalIgnoreCase lets players type "S1" or "s1".
+    public Region? FindRegion(string id) => Regions.FirstOrDefault(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+    public Settlement? FindSettlement(string id) => Settlements.FirstOrDefault(s => s.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+    public ArmyUnit? FindUnit(string id) => Army.FirstOrDefault(u => u.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Formats a tick as "Year 12, Winter".</summary>
+    public static string FormatTick(long tick) => $"Year {tick / TicksPerYear + 1}, {(Season)(tick % TicksPerYear)}";
 
     // ---- Convenience (computed, not saved) ----
+
+    /// <summary>The most advanced stage any settlement has reached (gates the shop).</summary>
+    [JsonIgnore]
+    public CivStage HighestStage => Settlements.Count == 0 ? CivStage.Barbarian : Settlements.Max(s => s.Stage);
 
     /// <summary>Total land area: the sum of all regions.</summary>
     // C# vs Python: `.Sum(r => r.AreaKm2)` is LINQ, like `sum(r.area_km2 for r in regions)`.

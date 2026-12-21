@@ -28,4 +28,7 @@ public sealed class ArmyUnit
 
     /// <summary>Id of the formation definition, e.g. "line" or "phalanx".</summary>
     public string FormationId { get; set; } = "line";
+
+    /// <summary>Settlement that trains and feeds this unit, or null if it has none.</summary>
+    public string? HomeSettlementId { get; set; }
 }
