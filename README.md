@@ -97,6 +97,9 @@ Players on your home network then use `http://SERVER_IP:5248` in the client's st
 - **Port 5249** is the public port, open only to the server itself, for an HTTPS proxy such as Tailscale Funnel. Dev sign-in is never allowed on it, because anyone could sign in as anyone.
 - `.env` settings are listed at the top of [docker-compose.yml](docker-compose.yml), including the Discord/Google keys.
 
+**Play from anywhere with Tailscale.** Install [Tailscale](https://tailscale.com/download) on the server (`curl -fsSL https://tailscale.com/install.sh | sh`, then `sudo tailscale up`) and on each player's computer, signed in to the same tailnet (or invite friends to it). Players then use `http://SERVER_NAME:5248`, e.g. `http://defectserver:5248`. Nothing is opened to the internet.
+
+**Public HTTPS with Tailscale Funnel.** `tailscale funnel --bg 5249` publishes the public port at `https://SERVER_NAME.YOUR-TAILNET.ts.net`, with a certificate, without a domain or router changes (approve Funnel once in the Tailscale admin page when asked). Only port 5249 is published, so dev sign-in is not available there; outside players need Discord or Google sign-in.
 ### A first session
 
 ```
@@ -277,7 +280,8 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] Client online mode: start screen, sign-in through the browser, realm played through the server
   - [x] PostgreSQL 18 in Docker, EF Core migrations, database on the Ubuntu home server
   - [x] Game server hosted on the Ubuntu server (Docker), home-network access, public port without dev sign-in
-  - [ ] Tailscale access from anywhere; public HTTPS address
+  - [x] Tailscale access from anywhere
+  - [ ] Public HTTPS address (Tailscale Funnel) with Discord/Google sign-in
 - [ ] **Phase 4: Marketplace and direct trading**
 - [ ] **Phase 5: Async raids and defense** with battle reports
 - [ ] **Phase 6: Pacts, alliances, vassals, declared wars**
