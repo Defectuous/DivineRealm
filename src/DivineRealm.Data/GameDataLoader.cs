@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DivineRealm.Sim.Definitions;
@@ -32,28 +33,62 @@ public static class GameDataLoader
     /// <summary>The GameData folder copied next to the running program (bin/.../GameData).</summary>
     public static string DefaultDirectory => Path.Combine(AppContext.BaseDirectory, "GameData");
 
-    /// <summary>Loads the game data shipped with the program.</summary>
-    public static GameData LoadDefault() => LoadFromDirectory(DefaultDirectory);
+    /// <summary>
+    /// Loads the game data shipped with the program: the loose JSON files next to it
+    /// if there are any (so you can edit them and re-run), otherwise the copies embedded
+    /// in this DLL (used by the Godot client and exported games, which ship no loose files).
+    /// </summary>
+    public static GameData LoadDefault() =>
+        Directory.Exists(DefaultDirectory) ? LoadFromDirectory(DefaultDirectory) : LoadEmbedded();
 
     /// <summary>Loads and validates every game data file in <paramref name="directory"/>.</summary>
-    public static GameData LoadFromDirectory(string directory)
+    public static GameData LoadFromDirectory(string directory) =>
+        Load(fileName =>
+        {
+            string path = Path.Combine(directory, fileName);
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }, $"at {directory}");
+
+    /// <summary>Loads the JSON files built into DivineRealm.Data.dll as embedded resources.</summary>
+    public static GameData LoadEmbedded()
+    {
+        // C# vs Python: an embedded resource is a file packed inside the DLL, a bit like
+        // importlib.resources reading data files shipped inside a Python package.
+        Assembly assembly = typeof(GameDataLoader).Assembly;
+        return Load(fileName =>
+        {
+            using Stream? stream = assembly.GetManifestResourceStream($"GameData.{fileName}");
+            if (stream is null) return null;
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }, "embedded in DivineRealm.Data.dll");
+    }
+
+    /// <summary>
+    /// Reads every file through <paramref name="readFile"/> (file name → text, or null if
+    /// missing), then builds and validates the game data. <paramref name="source"/> is only
+    /// used in error messages.
+    /// </summary>
+    private static GameData Load(Func<string, string?> readFile, string source)
     {
         var errors = new List<string>();
+        // C# vs Python: a local function, like a nested def. It captures readFile/errors.
+        T? Read<T>(string fileName) where T : class => ReadJson<T>(readFile, fileName, source, errors);
 
         // Each Read<T> call collects errors instead of stopping at the first one,
         // so a designer sees every problem in one go.
-        BalanceDef? balance = Read<BalanceDef>(directory, "balance.json", errors);
-        var stages = Read<List<StageDef>>(directory, "stages.json", errors);
-        var biomes = Read<List<BiomeDef>>(directory, "biomes.json", errors);
-        var species = Read<List<SpeciesDef>>(directory, "species.json", errors);
-        var livestock = Read<List<LivestockDef>>(directory, "livestock.json", errors);
-        var buildings = Read<List<BuildingDef>>(directory, "buildings.json", errors);
-        var military = Read<MilitaryFile>(directory, "military.json", errors);
-        var shop = Read<List<ShopItemDef>>(directory, "shop.json", errors);
-        var talents = Read<List<TalentDef>>(directory, "talents.json", errors);
-        var commands = Read<List<CommandDef>>(directory, "commands.json", errors);
-        var resources = Read<List<ResourceDef>>(directory, "resources.json", errors);
-        var events = Read<List<EventDef>>(directory, "events.json", errors);
+        BalanceDef? balance = Read<BalanceDef>("balance.json");
+        var stages = Read<List<StageDef>>("stages.json");
+        var biomes = Read<List<BiomeDef>>("biomes.json");
+        var species = Read<List<SpeciesDef>>("species.json");
+        var livestock = Read<List<LivestockDef>>("livestock.json");
+        var buildings = Read<List<BuildingDef>>("buildings.json");
+        var military = Read<MilitaryFile>("military.json");
+        var shop = Read<List<ShopItemDef>>("shop.json");
+        var talents = Read<List<TalentDef>>("talents.json");
+        var commands = Read<List<CommandDef>>("commands.json");
+        var resources = Read<List<ResourceDef>>("resources.json");
+        var events = Read<List<EventDef>>("events.json");
 
         if (errors.Count > 0 || balance is null)
             throw new GameDataException(errors);
@@ -72,18 +107,18 @@ public static class GameDataLoader
         return data;
     }
 
-    private static T? Read<T>(string directory, string fileName, List<string> errors) where T : class
+    private static T? ReadJson<T>(Func<string, string?> readFile, string fileName, string source, List<string> errors) where T : class
     {
-        string path = Path.Combine(directory, fileName);
-        if (!File.Exists(path))
+        string? json = readFile(fileName);
+        if (json is null)
         {
-            errors.Add($"{fileName}: file not found at {path}");
+            errors.Add($"{fileName}: file not found {source}");
             return null;
         }
 
         try
         {
-            T? value = JsonSerializer.Deserialize<T>(File.ReadAllText(path), Options);
+            T? value = JsonSerializer.Deserialize<T>(json, Options);
             if (value is null) errors.Add($"{fileName}: file is empty or null");
             return value;
         }

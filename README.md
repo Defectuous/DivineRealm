@@ -20,6 +20,15 @@ dotnet run --project src/DivineRealm.Cli
 
 Name your realm and you're its god. The realm is saved to `saves/realm.json` after every command. **Time runs in real time:** one season per real hour at x1, so 6 realm years pass per real day, even while the game is closed (up to 90 days of absence are caught up). Use `--save other.json` to keep a second realm.
 
+### Or play in the Godot client (in progress)
+
+Open `client/DivineRealmGodot/project.godot` in the [Godot 4.8 .NET edition](https://godotengine.org/download/) and press **F5**, or run it directly:
+
+```bash
+Godot_v4.8-stable_mono_win64.exe --path client/DivineRealmGodot
+```
+
+It plays the same simulation. Its save lives in `%APPDATA%\DivineRealm\realm.json` (separate from the CLI's). For testing, arguments after `--` are accepted: `--save PATH`, `--new NAME`, `--advance YEARS`, `--screenshot PATH`.
 ### A first session
 
 ```
@@ -109,9 +118,11 @@ tests/
   DivineRealm.Sim.Tests/    xUnit tests
 tools/
   BalanceRunner/            Runs long simulations and exports CSV for balancing
+client/
+  DivineRealmGodot/         Godot 4.8 .NET client (Phase 2, in progress)
 ```
 
-Planned additions: `src/DivineRealm.Server/` (Phase 3) and `client/DivineRealmGodot/` (Phase 2).
+The server (`src/DivineRealm.Server/`) arrives in Phase 3.
 
 **Dependency rule:** `Sim` depends on nothing. Everything else may reference `Sim` and `Data`. `Sim` must never reference `Data`.
 
@@ -188,7 +199,11 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] BalanceRunner: a 1,000-year simulation with CSV export
   - [x] Balance pass: blessings required for every stage, livestock, more wildlife, Tier 1+ buildings, gear and training, 90-day offline cap
   - [x] Tiers 6–10, blessing costs doubling per tier, a wonder for each new tier
-- [ ] **Phase 2: Godot single-player client.** Map view, status panels, shop, time controls.
+- [ ] **Phase 2: Godot single-player client**
+  - [x] Project, real-time game loop, autosave, top bar, chronicle, new-realm screen
+  - [ ] Map view of regions and settlements
+  - [ ] Shop, inventory and card placement
+  - [ ] Settlements (ascend, commands), speed controls
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.
 - [ ] **Phase 4: Marketplace and direct trading**
 - [ ] **Phase 5: Async raids and defense** with battle reports

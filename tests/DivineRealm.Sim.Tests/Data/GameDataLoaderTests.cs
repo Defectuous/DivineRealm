@@ -19,6 +19,18 @@ public class GameDataLoaderTests
     }
 
     [Fact]
+    public void EmbeddedGameDataMatchesTheFiles()
+    {
+        // The Godot client reads the copies built into the DLL; they must be the same data.
+        GameData files = GameDataLoader.LoadFromDirectory(GameDataLoader.DefaultDirectory);
+        GameData embedded = GameDataLoader.LoadEmbedded();
+
+        Assert.Equal(files.ShopItems.Select(i => (i.Id, i.Price)), embedded.ShopItems.Select(i => (i.Id, i.Price)));
+        Assert.Equal(files.Stages.Select(s => s.AscensionCost), embedded.Stages.Select(s => s.AscensionCost));
+        Assert.Equal(files.Species.Count, embedded.Species.Count);
+    }
+
+    [Fact]
     public void FaithRisesSteeplyByStage()
     {
         GameData data = GameDataLoader.LoadDefault();
