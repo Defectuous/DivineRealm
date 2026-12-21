@@ -30,6 +30,7 @@ namespace DivineRealm.Client;
 ///   --click ID         act as if that settlement or region was clicked on the map
 ///   --screenshot PATH  save a PNG of the window once it's ready, then quit
 ///   --delay SECONDS    with --screenshot: wait this much longer first
+///   --zoom FACTOR      zoom the map in (1 = whole realm), centred
 /// </summary>
 public partial class Main : Control
 {
@@ -201,6 +202,7 @@ public partial class Main : Control
 
         // Test arguments, in order. Online each one waits for the server's answer.
         if (_args.TryGetValue("select", out string? selectId)) Select(selectId);
+        if (_args.TryGetValue("zoom", out string? zoom) && float.TryParse(zoom, System.Globalization.CultureInfo.InvariantCulture, out float z)) _map?.ZoomCenter(z);
         if (_args.TryGetValue("tab", out string? tab) && int.TryParse(tab, out int tabIndex) && _tabs is not null) _tabs.CurrentTab = tabIndex;
         if (_args.TryGetValue("buy", out string? buyId)) await session.Do(new GameAction.Buy(buyId));
         if (_args.TryGetValue("place", out string? placeId)) BeginPlacement(placeId);

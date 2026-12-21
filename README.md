@@ -28,7 +28,7 @@ Open `client/DivineRealmGodot/project.godot` in the [Godot 4.8 .NET edition](htt
 Godot_v4.8-stable_mono_win64.exe --path client/DivineRealmGodot
 ```
 
-It plays the same simulation as the CLI, with a map: click regions and settlements for details, buy and place cards from the Shop and Cards tabs, issue divine commands, bless settlements, and pick the time speed in the top bar.
+It plays the same simulation as the CLI, on a hex map of the realm (scroll to zoom, drag to move, **Fit** or F to see it all): click regions and settlements for details, buy and place cards from the Shop and Cards tabs, issue divine commands, bless settlements, and pick the time speed in the top bar.
 
 The start screen offers two ways to play:
 
@@ -153,7 +153,7 @@ log                         what happened
 
 | System | Summary |
 |---|---|
-| **Realm** | 100k–1M km², split into a graph of regions. Each region has a biome and climate with seasons. Each realm has a talent graded F–S and possibly a rare hidden talent. |
+| **Realm** | 100k–1M km²: a generated island of hexes with hills, mountains, lakes and rivers, and a climate (cold north, wet coasts). The land is split into regions; each takes its biome from its climate. Terrain gives bonuses: rivers, lakes and coast add food, hills and mountains add defence (tunable in `balance.json`). Each realm has a talent graded F–S and possibly a rare hidden talent. |
 | **Believers** | Tracked as settlement populations, not individuals. Settlements advance through civilization stages: Barbarian → Ancient → Mortal → Tier 1–10 → a Growth Road (Cultivation / Martial / Machine). |
 | **Faith economy** | Coins per day = Σ (population × faith per person at that stage). Each stage brings a big jump in faith. Demigod status unlocks at 1,000 coins/day. |
 | **Ecosystem** | Wild species (deer, bison, elk, boar, goats, fish, wolves, bears, lynx, crocodiles, ...) with predator/prey/grazing dynamics, carrying capacity, overgrazing and extinction. |
@@ -273,6 +273,7 @@ Effects from talents, buildings in range and divine commands are added up per re
 - [x] **Phase 2: Godot single-player client**
   - [x] Project, real-time game loop, autosave, top bar, chronicle, new-realm screen
   - [x] Map view of regions and settlements, details panel, blessing (ascend) button
+- [x] Hex world map: generated terrain, rivers, climate-based biomes, terrain bonuses, zoom and pan (older saves get a map built around their regions)
   - [x] Shop, inventory (cards and resources) and card placement on the map
   - [x] Divine commands (with map targeting), speed picker, realm tab (talents, army and formations, sandbox skip)
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.

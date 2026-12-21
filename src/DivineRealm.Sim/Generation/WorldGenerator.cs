@@ -55,6 +55,7 @@ public static class WorldGenerator
         }
 
         Finish(realm, grid, biomes);
+        realm.SaveVersion = Realm.CurrentSaveVersion; // it now has everything a current save has
         return true;
     }
 

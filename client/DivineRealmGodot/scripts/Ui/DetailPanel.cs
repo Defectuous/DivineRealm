@@ -141,7 +141,24 @@ public partial class DetailPanel : PanelContainer
         t.Field("Area", $"{r.AreaKm2:N0} km²");
         t.Field("Vegetation", $"{Bar(r.Vegetation / capacity)} {r.Vegetation / capacity:P0}");
         t.Field("Farm yield", $"×{biome.FarmYield}");
-        t.Field("Borders", string.Join(", ", r.NeighborIds.Select(id => realm.FindRegion(id)?.Name ?? id)));
+        t.Field("Borders", string.Join(", ", r.NeighborIds.Select(id => realm.FindRegion(id)?.Name ?? id)));        if (r.Features is { } land) // `is { } x`: not null, and call it x
+        {
+            // What the land is like, e.g. "41 hexes · river · coast · hills · peaks".
+            var parts = new List<string> { $"{land.Hexes} hexes" };
+            if (land.River > 0) parts.Add("river");
+            if (land.Coast > 0) parts.Add("coast");
+            if (land.Lake > 0) parts.Add("lake");
+            if (land.Hills > 0) parts.Add("hills");
+            if (land.Mountains > 0) parts.Add("peaks");
+            t.Field("Land", string.Join("  ·  ", parts));
+
+            // Terrain bonuses, added up per effect: "+21% food (river, coast)".
+            foreach (var group in ModifierCalculator.TerrainBonuses(r, data.Balance).GroupBy(b => b.Effect.Effect))
+            {
+                string sources = string.Join(", ", group.Select(b => b.Effect.Feature.ToString().ToLowerInvariant()));
+                t.Field("Terrain", $"+{group.Sum(b => b.Amount):0}% {EffectName(group.Key)} ({sources})", Kit.Good);
+            }
+        }
 
         var people = realm.Settlements.Where(s => s.RegionId == r.Id).ToList();
         t.Field("Settlements", people.Count == 0 ? "none" : string.Join(", ", people.Select(s => s.Name)));
@@ -196,4 +213,17 @@ public partial class DetailPanel : PanelContainer
 
         private static string Esc(string text) => text.Replace("[", "[lb]");
     }
+
+    /// <summary>A short player-facing name for an effect.</summary>
+    private static string EffectName(EffectType type) => type switch
+    {
+        EffectType.FoodProductionPct => "food",
+        EffectType.DefensePct => "defence",
+        EffectType.VegetationCapacityPct => "plant life",
+        EffectType.VegetationRegrowthPct => "regrowth",
+        EffectType.BirthRatePct => "births",
+        EffectType.FaithPct => "faith",
+        EffectType.KnowledgePct => "knowledge",
+        _ => type.ToString(),
+    };
 }

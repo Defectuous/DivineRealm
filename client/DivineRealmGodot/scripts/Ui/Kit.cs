@@ -112,7 +112,7 @@ public static class Kit
         Sim.Models.Biome.Desert => new Color("#d2b26a"),
         Sim.Models.Biome.Tundra => new Color("#b9c8cf"),
         Sim.Models.Biome.Wetland => new Color("#4f8a80"),
-        Sim.Models.Biome.Coast => new Color("#4f86b8"),
+        Sim.Models.Biome.Coast => new Color("#a7b98a"), // sandy shore green (blue would look like sea on the map)
         _ => Colors.Gray,
     };
 }
