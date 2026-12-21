@@ -20,7 +20,8 @@ public sealed class Realm
     /// so the loader can upgrade or reject old files instead of misreading them.
     /// </summary>
     public int SaveVersion { get; set; } = CurrentSaveVersion;
-    public const int CurrentSaveVersion = 1;
+    // 2: added Map and Region.Features. Version 1 saves still load; they get a map built on load.
+    public const int CurrentSaveVersion = 2;
 
     public required string Id { get; init; }
     public required string Name { get; set; }
@@ -81,6 +82,9 @@ public sealed class Realm
     public Dictionary<string, int> IdCounters { get; init; } = [];
 
     public List<Region> Regions { get; init; } = [];
+
+    /// <summary>The hex map the regions are drawn from. Null only in saves from before maps existed.</summary>
+    public WorldMap? Map { get; set; }
     public List<Settlement> Settlements { get; init; } = [];
     public List<SpeciesPopulation> Species { get; init; } = [];
     public List<Herd> Herds { get; init; } = [];

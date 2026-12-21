@@ -29,8 +29,13 @@ public sealed class LocalBackend : IRealmBackend
     }
 
     /// <summary>Opens the realm saved at <paramref name="savePath"/>, or null if there's none.</summary>
-    public static LocalBackend? Open(GameData data, string savePath) =>
-        File.Exists(savePath) ? new LocalBackend(data, RealmSerializer.Load(savePath), savePath) : null;
+    public static LocalBackend? Open(GameData data, string savePath)
+    {
+        if (!File.Exists(savePath)) return null;
+        var backend = new LocalBackend(data, RealmSerializer.Load(savePath), savePath);
+        if (WorldGenerator.EnsureMap(backend._realm, data)) backend.Save(); // older saves get a map
+        return backend;
+    }
 
     public static LocalBackend Create(GameData data, string savePath, string name)
     {

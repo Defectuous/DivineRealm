@@ -13,6 +13,23 @@
   "talentGradeWeights": [30, 25, 18, 12, 8, 5, 2],
   "talentGradeBonusPct": [2, 4, 6, 8, 10, 15, 25],
 
+  // ---- World map ----
+  // A 100,000 km² realm gets the minimum hexes; a 1,000,000 km² realm the maximum.
+  "hexAreaKm2": 2000,
+  "minLandHexes": 160,
+  "maxLandHexes": 480,
+  // Geography bonuses. amount = share of the region's hexes with the feature × pctAtFullShare,
+  // capped at maxPct. Rivers and lakes water the fields, the sea feeds fishermen,
+  // high ground makes a region easier to defend.
+  "terrainEffects": [
+    { "feature": "River",     "effect": "FoodProductionPct",     "pctAtFullShare": 100, "maxPct": 25 },
+    { "feature": "River",     "effect": "VegetationCapacityPct", "pctAtFullShare": 50,  "maxPct": 10 },
+    { "feature": "Lake",      "effect": "FoodProductionPct",     "pctAtFullShare": 60,  "maxPct": 12 },
+    { "feature": "Coast",     "effect": "FoodProductionPct",     "pctAtFullShare": 40,  "maxPct": 15 },
+    { "feature": "Hills",     "effect": "DefensePct",            "pctAtFullShare": 60,  "maxPct": 20 },
+    { "feature": "Mountains", "effect": "DefensePct",            "pctAtFullShare": 150, "maxPct": 40 },
+  ],
+
   // ---- Ecosystem ----
   "vegetationRegrowthPerSeason": 0.5,
   "seasonRegrowthFactors": [1.3, 1.0, 0.6, 0.0],

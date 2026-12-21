@@ -21,6 +21,14 @@ public sealed record BalanceDef
     /// <summary>Bonus % granted by each talent grade, F..S (7 values).</summary>
     public required List<double> TalentGradeBonusPct { get; init; }
 
+    // ---- World map ----
+    /// <summary>Roughly how many km² one land hex covers; bigger realms get more hexes.</summary>
+    public required double HexAreaKm2 { get; init; }
+    public required int MinLandHexes { get; init; }
+    public required int MaxLandHexes { get; init; }
+    /// <summary>Bonuses from geography (rivers, coast, mountains...).</summary>
+    public required List<TerrainEffectDef> TerrainEffects { get; init; }
+
     // ---- Ecosystem ----
     public required double VegetationRegrowthPerSeason { get; init; }
     public required List<double> SeasonRegrowthFactors { get; init; }
@@ -72,4 +80,22 @@ public sealed record BalanceDef
 
     // ---- Chronicle ----
     public required int ChronicleLength { get; init; }
+}
+
+/// <summary>
+/// A bonus a region gets from its geography. The bonus grows with the share of the
+/// region's hexes that have the feature: amount = share × PctAtFullShare, capped at MaxPct.
+/// Example: River, FoodProductionPct, 100, 25 → a region with a river through 15% of its
+/// hexes grows 15% more food; through 40%, the cap gives +25%.
+/// </summary>
+public sealed record TerrainEffectDef
+{
+    public required Models.TerrainFeature Feature { get; init; }
+    public required EffectType Effect { get; init; }
+    public required double PctAtFullShare { get; init; }
+    public required double MaxPct { get; init; }
+
+    /// <summary>The bonus for a region with these features (0 if it has none).</summary>
+    public double AmountFor(Models.RegionFeatures features) =>
+        Math.Min(MaxPct, features.Share(Feature) * PctAtFullShare);
 }

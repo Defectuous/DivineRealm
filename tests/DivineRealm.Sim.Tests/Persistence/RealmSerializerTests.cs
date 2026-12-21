@@ -76,7 +76,7 @@ public class RealmSerializerTests
     public void RejectsNewerSaveVersion()
     {
         string json = RealmSerializer.ToJson(TestRealms.Sample())
-            .Replace("\"saveVersion\": 1", "\"saveVersion\": 999");
+            .Replace($"\"saveVersion\": {Realm.CurrentSaveVersion}", "\"saveVersion\": 999");
 
         Assert.Throws<InvalidDataException>(() => RealmSerializer.FromJson(json));
     }

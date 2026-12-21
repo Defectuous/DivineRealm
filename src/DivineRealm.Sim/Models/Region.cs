@@ -26,4 +26,11 @@ public sealed class Region
     /// it regrows each season up to the biome's capacity.
     /// </summary>
     public double Vegetation { get; set; }
+
+    /// <summary>
+    /// The region's geography (rivers, coast, hills...), summarised from the realm's
+    /// <see cref="WorldMap"/>. Gives terrain bonuses. Null only for a realm whose map
+    /// hasn't been built yet.
+    /// </summary>
+    public RegionFeatures? Features { get; set; }
 }

@@ -70,6 +70,7 @@ public sealed class RealmService(GameDb db, GameData data, TimeProvider clock)
             if (record is null) return null;
 
             Realm realm = RealmSerializer.FromJson(record.StateJson);
+            bool upgraded = WorldGenerator.EnsureMap(realm, data); // realms saved before maps existed get one
             CatchUpResult caughtUp = TimeController.CatchUp(realm, data, clock.GetUtcNow());
             var entries = new List<ChronicleEntry>(caughtUp.Entries);
 
@@ -84,7 +85,7 @@ public sealed class RealmService(GameDb db, GameData data, TimeProvider clock)
                 result = new ActionInfo(outcome.Success, outcome.Message, InChronicle: written.Count > 0);
             }
 
-            bool changed = caughtUp.Ticks > 0 || caughtUp.SpeedCost > 0 || result?.Success == true;
+            bool changed = upgraded || caughtUp.Ticks > 0 || caughtUp.SpeedCost > 0 || result?.Success == true;
             if (!changed) return Envelope(realm, caughtUp, result, entries);
 
             record.StateJson = RealmSerializer.ToJson(realm);

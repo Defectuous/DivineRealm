@@ -1,4 +1,4 @@
-﻿// DIVINE REALM: command-line client.
+// DIVINE REALM: command-line client.
 //
 // Usage:
 //   dotnet run --project src/DivineRealm.Cli                      (default save: saves/realm.json)
@@ -36,6 +36,7 @@ Realm realm;
 if (File.Exists(savePath))
 {
     realm = RealmSerializer.Load(savePath);
+    WorldGenerator.EnsureMap(realm, data); // older saves get a map (saved with the next save)
     Ui.Good($"Welcome back. Loaded the realm of {realm.Name} from {savePath}.");
 }
 else

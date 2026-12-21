@@ -57,9 +57,10 @@ public class RealmGeneratorTests
     }
 
     [Fact]
-    public void BiomesAppearInProportionToTheirWeights()
+    public void EveryBiomeAppearsAndNoneDominates()
     {
-        // Count the biomes of every region after the first (which is always grassland).
+        // Biomes come from each realm's climate, steered by generationWeight, so across many
+        // realms every biome should show up, and no single one should take over.
         var counts = new Dictionary<Biome, int>();
         int total = 0;
         for (ulong seed = 1; seed <= 300; seed++)
@@ -69,15 +70,9 @@ public class RealmGeneratorTests
                 total++;
             }
 
-        double weightSum = Data.Biomes.Sum(b => b.GenerationWeight);
-        foreach (BiomeDef biome in Data.Biomes)
-        {
-            double expectedShare = biome.GenerationWeight / weightSum;
-            double actualShare = (double)counts.GetValueOrDefault(biome.Biome) / total;
-            Assert.InRange(actualShare, expectedShare * 0.75, expectedShare * 1.25);
-        }
+        foreach (Biome biome in Enum.GetValues<Biome>())
+            Assert.InRange((double)counts.GetValueOrDefault(biome) / total, 0.03, 0.4);
     }
-
     [Fact]
     public void WeightedIndexFollowsWeights()
     {

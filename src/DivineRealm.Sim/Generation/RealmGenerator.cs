@@ -57,15 +57,76 @@ public static class RealmGenerator
         int count = rng.NextInt(bal.RegionCountMin, bal.RegionCountMax + 1);
         double totalArea = bal.RealmAreaMinKm2 + rng.NextDouble() * (bal.RealmAreaMaxKm2 - bal.RealmAreaMinKm2);
 
-        // Split the area unevenly: each region gets a random weight between 0.5 and 1.5.
-        double[] weights = new double[count];
-        for (int i = 0; i < count; i++) weights[i] = 0.5 + rng.NextDouble();
-        double weightSum = weights.Sum();
+        // ---- The land: an island of hexes with hills, rivers and a climate ----
+        HexGrid grid = WorldGenerator.BuildTerrain(rng, WorldGenerator.LandHexTarget(bal, totalArea, count));
 
-        for (int i = 0; i < count; i++)
+        // ---- Carve it into regions; some grow faster, so sizes vary ----
+        double[] speeds = new double[count];
+        for (int i = 0; i < count; i++) speeds[i] = 0.75 + rng.NextDouble() * 0.5;
+        WorldGenerator.GrowRegions(grid, rng, count, speeds);
+        count = grid.Owner.Max() + 1; // a tiny island could fit fewer regions than rolled
+
+        // ---- How much of each biome's climate every region has ----
+        Biome?[] hexBiomes = WorldGenerator.ClimateBiomes(grid);
+        Biome[] allBiomes = Enum.GetValues<Biome>();
+        var share = new double[count, allBiomes.Length]; // C# vs Python: a 2-D array, share[r, b]
+        for (int r = 0; r < count; r++)
         {
-            Biome biome = i == 0 ? Biome.Grassland : PickBiome(data, rng);
-            double area = Math.Round(totalArea * weights[i] / weightSum);
+            int hexes = 0;
+            for (int i = 0; i < grid.Count; i++)
+                if (grid.Owner[i] == r && hexBiomes[i] is Biome b) { share[r, (int)b]++; hexes++; }
+            for (int b = 0; b < allBiomes.Length; b++) share[r, b] /= Math.Max(1, hexes);
+        }
+
+        // ---- The home region (always first, always grassland) is the grassiest one ----
+        int home = Enumerable.Range(0, count).OrderByDescending(r => share[r, (int)Biome.Grassland]).ThenBy(r => r).First();
+        if (home != 0)
+        {
+            for (int i = 0; i < grid.Count; i++)
+                grid.Owner[i] = grid.Owner[i] == home ? 0 : grid.Owner[i] == 0 ? home : grid.Owner[i];
+            for (int b = 0; b < allBiomes.Length; b++)
+                (share[0, b], share[home, b]) = (share[home, b], share[0, b]);
+        }
+
+        // ---- Biomes for the other regions ----
+        // generationWeight in biomes.json says how common each biome should be. Each biome gets
+        // that share of the regions, handed to the regions where its climate is strongest, so a
+        // desert region is where the desert actually is. Regions left over take their most
+        // common climate.
+        var regionBiomes = new Biome?[count];
+        regionBiomes[0] = Biome.Grassland;
+        int[] quota = WorldGenerator.Apportion(allBiomes.Select(b => data.Biome(b).GenerationWeight).ToArray(), count - 1);
+        var candidates = new List<(int Region, int Biome, double Share)>();
+        for (int r = 1; r < count; r++)
+            for (int b = 0; b < allBiomes.Length; b++)
+                if (share[r, b] >= 0.08) candidates.Add((r, b, share[r, b]));
+        foreach ((int r, int b, _) in candidates.OrderByDescending(c => c.Share).ThenBy(c => c.Region).ThenBy(c => c.Biome))
+        {
+            if (regionBiomes[r] is not null || quota[b] <= 0) continue;
+            regionBiomes[r] = allBiomes[b];
+            quota[b]--;
+        }
+        for (int r = 1; r < count; r++)
+            regionBiomes[r] ??= allBiomes[Enumerable.Range(0, allBiomes.Length).OrderByDescending(b => share[r, b]).ThenBy(b => b).First()];
+
+        // ---- Paint each hex with its region's biome ----
+        // Real peaks stay mountains, and grassland and forest may mingle inside each other's
+        // regions; otherwise a hex shows its region, so the map reads as clear biome zones.
+        for (int i = 0; i < grid.Count; i++)
+        {
+            if (grid.Owner[i] < 0 || hexBiomes[i] is not Biome own) continue;
+            Biome region = regionBiomes[grid.Owner[i]]!.Value;
+            bool mixedWoods = region is Biome.Grassland or Biome.Forest && own is Biome.Grassland or Biome.Forest;
+            if (grid.Terrain[i] == HexTerrain.Mountains) hexBiomes[i] = Biome.Mountain;
+            else if (!mixedWoods) hexBiomes[i] = region;
+        }
+        // ---- Create the regions. Area follows hex count ----
+        int landHexes = grid.LandHexes().Count();
+        for (int r = 0; r < count; r++)
+        {
+            Biome biome = regionBiomes[r]!.Value;
+            int hexes = grid.Owner.Count(o => o == r);
+            double area = Math.Round(totalArea * hexes / landHexes);
             realm.Regions.Add(new Region
             {
                 Id = realm.NewId("r"),
@@ -76,23 +137,8 @@ public static class RealmGenerator
             });
         }
 
-        // Connect the regions: first a random tree (so every region is reachable),
-        // then a few extra borders so the map isn't just a chain.
-        for (int i = 1; i < count; i++)
-            Connect(realm.Regions[i], realm.Regions[rng.NextInt(i)]);
 
-        for (int extra = 0; extra < count / 3; extra++)
-        {
-            Region a = realm.Regions[rng.NextInt(count)];
-            Region b = realm.Regions[rng.NextInt(count)];
-            if (a != b) Connect(a, b);
-        }
-    }
-
-    private static void Connect(Region a, Region b)
-    {
-        if (!a.NeighborIds.Contains(b.Id)) a.NeighborIds.Add(b.Id);
-        if (!b.NeighborIds.Contains(a.Id)) b.NeighborIds.Add(a.Id);
+        WorldGenerator.Finish(realm, grid, hexBiomes);
     }
 
     private static void PopulateSpecies(GameData data, Pcg32 rng, Realm realm)
@@ -104,12 +150,6 @@ public static class RealmGenerator
                 double count = Math.Round(species.StartDensityPerKm2 * region.AreaKm2 * (0.5 + rng.NextDouble()));
                 realm.Species.Add(new SpeciesPopulation { SpeciesId = species.Id, RegionId = region.Id, Count = count });
             }
-    }
-
-    private static Biome PickBiome(GameData data, Pcg32 rng)
-    {
-        int index = WeightedIndex(rng, data.Biomes.Select(b => b.GenerationWeight).ToList());
-        return data.Biomes[index].Biome;
     }
 
     private static RealmTalent RollTalent(GameData data, Pcg32 rng, bool hidden)

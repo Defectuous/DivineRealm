@@ -22,6 +22,11 @@ public static class ModifierCalculator
                 m.Add(def.Effect, bonus);
         }
 
+        // Geography: rivers, coast, hills and mountains give their region bonuses.
+        foreach (Region region in realm.Regions)
+            foreach ((TerrainEffectDef effect, double amount) in TerrainBonuses(region, data.Balance))
+                mods[region.Id].Add(effect.Effect, amount);
+
         // Buildings affect their own region and every region within their radius.
         // Copies of the same building don't stack: a region gets each building's
         // effects at most once (two shrines nearby still give +10%, not +20%).
@@ -48,6 +53,21 @@ public static class ModifierCalculator
         }
 
         return mods;
+    }
+
+    /// <summary>
+    /// The terrain bonuses a region gets (only those above zero), for the simulation and
+    /// for showing in the UI.
+    /// </summary>
+    // C# vs Python: `yield return` makes this a generator, exactly like `yield` in Python.
+    public static IEnumerable<(TerrainEffectDef Effect, double Amount)> TerrainBonuses(Region region, BalanceDef bal)
+    {
+        if (region.Features is null) yield break;
+        foreach (TerrainEffectDef effect in bal.TerrainEffects)
+        {
+            double amount = effect.AmountFor(region.Features);
+            if (amount > 0) yield return (effect, amount);
+        }
     }
 
     /// <summary>
