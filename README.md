@@ -29,6 +29,7 @@ Godot_v4.8-stable_mono_win64.exe --path client/DivineRealmGodot
 ```
 
 It plays the same simulation. Its save lives in `%APPDATA%\DivineRealm\realm.json` (separate from the CLI's). For testing, arguments after `--` are accepted: `--save PATH`, `--new NAME`, `--advance YEARS`, `--screenshot PATH`.
+
 ### A first session
 
 ```
