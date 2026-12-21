@@ -52,7 +52,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       Database__Provider: Postgres
       # "db" is the database container's name on Docker's private network.
-      Database__ConnectionString: Host=db;Port=5432;Database=divinerealm;Username=divinerealm;Password=${POSTGRES_PASSWORD:-divinerealm-dev}
+      Database__ConnectionString: Host=db;Port=5432;Database=divinerealm;Username=divinerealm;Password=${POSTGRES_PASSWORD:-divinerealm-dev};GSS Encryption Mode=Disable
       Jwt__Key: ${JWT_KEY:-}
       Auth__DevLogin: ${DEV_LOGIN:-false}
       Auth__PublicPort: "8081"
