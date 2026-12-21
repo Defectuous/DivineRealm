@@ -483,3 +483,8 @@ $RECYCLE.BIN/
 
 # Local realm save files written by the CLI
 saves/
+
+# Local development database of the game server
+*.db
+*.db-shm
+*.db-wal
