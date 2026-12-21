@@ -16,7 +16,9 @@ public static class EventSystem
             {
                 Region region = ctx.Realm.Regions[ctx.Rng.NextInt(ctx.Realm.Regions.Count)];
                 region.Vegetation *= 1 - ev.Magnitude;
-                ctx.Log(Format(ev.Message, null, region));
+                // Only worth a chronicle line if believers live there to notice.
+                if (ctx.Realm.Settlements.Any(s => s.RegionId == region.Id))
+                    ctx.Log(Format(ev.Message, null, region));
                 continue;
             }
 
@@ -29,9 +31,11 @@ public static class EventSystem
             {
                 case EventKind.Plague:
                 {
-                    // Crowded towns suffer more; healers and talents reduce it.
+                    // Crowding drives plague: a sparse village barely suffers, a packed
+                    // city suffers 1.5× the base. Healers and talents reduce it.
                     double resist = Math.Clamp(mods[EffectType.DiseaseResistancePct] / 100, 0, 1);
-                    double share = Math.Min(0.5, ev.Magnitude * Math.Max(0.5, ctx.Crowding(s)) * (1 - resist));
+                    double crowdFactor = Math.Clamp(ctx.Crowding(s) * 2, 0.1, 1.5);
+                    double share = Math.Min(0.5, ev.Magnitude * crowdFactor * (1 - resist));
                     double died = s.Population * share;
                     s.Population -= died;
                     ctx.Log($"{text} {died:N0} died.");

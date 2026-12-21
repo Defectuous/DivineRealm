@@ -2,11 +2,11 @@
 // faithPerCapitaPerDay: coins per believer per real day at x1 speed.
 [
   { "stage": "Barbarian", "name": "Barbarian", "faithPerCapitaPerDay": 0.02, "productivity": 1.0,
-    "birthRatePerYear": 0.045, "deathRatePerYear": 0.030, "housingMultiplier": 1, "knowledgePerCapitaPerSeason": 0.005 },
+    "birthRatePerYear": 0.055, "deathRatePerYear": 0.030, "housingMultiplier": 1, "knowledgePerCapitaPerSeason": 0.01 },
 
   { "stage": "Ancient", "name": "Ancient", "faithPerCapitaPerDay": 2, "productivity": 1.25,
     "birthRatePerYear": 0.045, "deathRatePerYear": 0.025, "housingMultiplier": 3, "knowledgePerCapitaPerSeason": 0.01,
-    "minPopulation": 250, "minKnowledge": 100, "minStability": 0.5, "minFoodStockSeasons": 1, "minSettlementsInRealm": 1 },
+    "minPopulation": 200, "minKnowledge": 80, "minStability": 0.5, "minFoodStockSeasons": 1, "minSettlementsInRealm": 1 },
 
   { "stage": "Mortal", "name": "Mortal", "faithPerCapitaPerDay": 5, "productivity": 1.5,
     "birthRatePerYear": 0.040, "deathRatePerYear": 0.020, "housingMultiplier": 8, "knowledgePerCapitaPerSeason": 0.02,

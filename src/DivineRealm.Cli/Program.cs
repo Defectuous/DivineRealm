@@ -1,49 +1,59 @@
-﻿// Temporary demo for Phase 1 step 2: builds a tiny realm, saves it, loads it back,
-// and prints a summary. Replaced by the real interactive CLI in a later step.
+﻿// DIVINE REALM: command-line client.
 //
-// C# vs Python: this file uses "top-level statements". There's no class or Main()
-// to write; the code just runs top to bottom, like a Python script.
+// Usage:
+//   dotnet run --project src/DivineRealm.Cli                      (default save: saves/realm.json)
+//   dotnet run --project src/DivineRealm.Cli -- --save my.json    (another save file)
+//
+// C# vs Python: this file uses "top-level statements", so the code runs top to
+// bottom like a Python script, with no Main() to write.
 
-using DivineRealm.Sim.Core;
+using System.Text;
+using DivineRealm.Cli;
+using DivineRealm.Data;
+using DivineRealm.Sim.Definitions;
+using DivineRealm.Sim.Generation;
 using DivineRealm.Sim.Models;
 using DivineRealm.Sim.Persistence;
 
-const ulong seed = 2026;
-var rng = new Pcg32(seed);
+Console.OutputEncoding = Encoding.UTF8; // for ─, █, km² and friends
 
-var realm = new Realm
+string savePath = "saves/realm.json";
+for (int i = 0; i + 1 < args.Length; i++)
+    if (args[i] == "--save") savePath = args[i + 1];
+
+GameData data;
+try
 {
-    Id = "demo",
-    Name = "Demo Realm",
-    Seed = seed,
-    RngState = rng.GetState(),
-    LastSimulatedUtc = DateTimeOffset.UtcNow,
-    Talent = new RealmTalent("plant_growth", TalentGrade.C),
-    Coins = 100,
-    Regions =
-    [
-        new Region { Id = "r1", Name = "Green Vale", Biome = Biome.Grassland, AreaKm2 = 80_000, NeighborIds = ["r2"] },
-        new Region { Id = "r2", Name = "Old Wood", Biome = Biome.Forest, AreaKm2 = 45_000, NeighborIds = ["r1"] },
-    ],
-    Settlements =
-    [
-        new Settlement { Id = "s1", Name = "Firsthearth", RegionId = "r1", Population = 150, FoodStock = 300 },
-    ],
-    Species =
-    [
-        new SpeciesPopulation { SpeciesId = "deer", RegionId = "r1", Count = 2_000 },
-        new SpeciesPopulation { SpeciesId = "wolf", RegionId = "r2", Count = 60 },
-    ],
-};
+    data = GameDataLoader.LoadDefault();
+}
+catch (GameDataException ex)
+{
+    Ui.Bad(ex.Message);
+    return 1; // exit code, like sys.exit(1)
+}
 
-const string path = "saves/demo-realm.json";
-RealmSerializer.Save(realm, path);
-Realm loaded = RealmSerializer.Load(path);
+Realm realm;
+if (File.Exists(savePath))
+{
+    realm = RealmSerializer.Load(savePath);
+    Ui.Good($"Welcome back. Loaded the realm of {realm.Name} from {savePath}.");
+}
+else
+{
+    Ui.Title("DIVINE REALM");
+    Console.WriteLine("You are a new god. A pocket world awaits your name.");
+    Console.Write("Name your realm: ");
+    string name = Console.ReadLine()?.Trim() ?? "";
+    if (name.Length == 0) name = "Nameless";
 
-// $"..." is an interpolated string, like a Python f-string. ":N0" formats a
-// number with thousands separators and no decimals, like f"{x:,.0f}".
-Console.WriteLine($"Saved and reloaded '{loaded.Name}' from {Path.GetFullPath(path)}");
-Console.WriteLine($"  Year {loaded.Year}, {loaded.Season}   Coins: {loaded.Coins:N0}");
-Console.WriteLine($"  Area: {loaded.AreaKm2:N0} km² in {loaded.Regions.Count} regions");
-Console.WriteLine($"  Believers: {loaded.TotalPopulation:N0} in {loaded.Settlements.Count} settlement(s)");
-Console.WriteLine($"  Talent: {loaded.Talent.TalentId} ({loaded.Talent.Grade})");
+    // A different seed every time: the clock's ticks, scrambled.
+    ulong seed = (ulong)DateTime.UtcNow.Ticks * 0x9E3779B97F4A7C15UL;
+    realm = RealmGenerator.Generate(data, seed, name, DateTimeOffset.UtcNow);
+    RealmSerializer.Save(realm, savePath);
+
+    Ui.Good($"The realm of {name} is born (seed {seed}). Saved to {savePath}.");
+    Ui.Dim("Your believers' faith becomes coins. Spend them in the 'shop', then 'place' cards into your realm.");
+}
+
+new Game(data, realm, savePath).Run();
+return 0;

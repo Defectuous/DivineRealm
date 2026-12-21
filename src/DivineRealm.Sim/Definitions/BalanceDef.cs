@@ -53,6 +53,8 @@ public sealed record BalanceDef
     public required double FoundingChancePerSeason { get; init; }
     public required double MinPopulationToFound { get; init; }
     public required double FoundingPopulationShare { get; init; }
+    /// <summary>A settlement needs this many people to send settlers when the god commands "found a new city".</summary>
+    public required double MinPopulationForCommandFounding { get; init; }
     public required double CivilConflictStability { get; init; }
     public required double CivilConflictChancePerSeason { get; init; }
     public required double CivilConflictDeathRate { get; init; }

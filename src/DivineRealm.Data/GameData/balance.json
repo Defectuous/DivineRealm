@@ -41,6 +41,7 @@
   "foundingChancePerSeason": 0.03,
   "minPopulationToFound": 300,
   "foundingPopulationShare": 0.25,
+  "minPopulationForCommandFounding": 80,
   "civilConflictStability": 0.25,
   "civilConflictChancePerSeason": 0.1,
   "civilConflictDeathRate": 0.05,
