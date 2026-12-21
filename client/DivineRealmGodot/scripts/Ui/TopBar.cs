@@ -13,6 +13,8 @@ public partial class TopBar : PanelContainer
     private readonly GameSession _session;
     private readonly Label _name, _where;
     private readonly Label _date, _coins, _faith, _believers, _nextSeason;
+    private readonly ProgressBar _seasonBar;
+    private readonly StyleBoxFlat _seasonFill;
     private readonly OptionButton _speed;
 
     public TopBar(GameSession session)
@@ -34,6 +36,17 @@ public partial class TopBar : PanelContainer
 
         // Tuple deconstruction: `var (box, value) = ...` unpacks like Python's `box, value = ...`.
         (VBoxContainer dateBox, _date) = Kit.Stat("Realm time", Kit.Text);
+        // A thin bar that fills up as the season passes; its colour is the season's.
+        _seasonBar = new ProgressBar
+        {
+            MinValue = 0, MaxValue = 1, Step = 0.001, ShowPercentage = false,
+            CustomMinimumSize = new Vector2(190, 6),
+            TooltipText = "Time until the next season",
+        };
+        _seasonBar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.08f), CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 });
+        _seasonFill = new StyleBoxFlat { CornerRadiusTopLeft = 3, CornerRadiusTopRight = 3, CornerRadiusBottomLeft = 3, CornerRadiusBottomRight = 3 };
+        _seasonBar.AddThemeStyleboxOverride("fill", _seasonFill);
+        dateBox.AddChild(_seasonBar);
         _nextSeason = Kit.Label("", Kit.Dim, 11);
         dateBox.AddChild(_nextSeason);
         row.AddChild(dateBox);
@@ -87,7 +100,9 @@ public partial class TopBar : PanelContainer
     /// <summary>Only the countdown changes every second; called by Main's timer.</summary>
     public void UpdateCountdown()
     {
-        TimeSpan left = _session.TimeToNextSeason();
+        _seasonBar.Value = _session.SeasonProgress();
+        _seasonFill.BgColor = Kit.SeasonColor(_session.Realm.Season);
+                TimeSpan left = _session.TimeToNextSeason();
         _nextSeason.Text = left > TimeSpan.Zero ? $"next season in {Fmt.Duration(left)}"
             : _session.IsOnline ? "new season: asking the server..." : "a new season begins...";
     }

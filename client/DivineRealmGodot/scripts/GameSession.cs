@@ -95,6 +95,12 @@ public sealed class GameSession
     }
 
     /// <summary>Real time until the next season begins at the current speed.</summary>
+    /// <summary>How far through the current season real time has got, 0..1 (1 = the next season is due).</summary>
+    public double SeasonProgress()
+    {
+        double perSeason = 3600.0 / Math.Max(1, Realm.SpeedMultiplier);
+        return Math.Clamp(1 - TimeToNextSeason().TotalSeconds / perSeason, 0, 1);
+    }
     public TimeSpan TimeToNextSeason()
     {
         TimeSpan perSeason = TimeSpan.FromHours(1.0 / Math.Max(1, Realm.SpeedMultiplier));

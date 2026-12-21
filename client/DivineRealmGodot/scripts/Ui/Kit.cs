@@ -115,4 +115,12 @@ public static class Kit
         Sim.Models.Biome.Coast => new Color("#a7b98a"), // sandy shore green (blue would look like sea on the map)
         _ => Colors.Gray,
     };
+
+    public static Color SeasonColor(Sim.Models.Season season) => season switch
+    {
+        Sim.Models.Season.Spring => new Color("#8fd18a"),
+        Sim.Models.Season.Summer => new Color("#e8c25a"),
+        Sim.Models.Season.Autumn => new Color("#e08a3c"),
+        _ => new Color("#a9d4ec"), // winter
+    };
 }

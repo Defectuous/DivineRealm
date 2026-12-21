@@ -54,6 +54,7 @@ public partial class MapView : Control
 
     private readonly GameSession _session;
     private string? _hoverId;
+    private Season _season; // the season being drawn
 
     // ---- View: layout units → pixels ----
     // The whole map fits the view at _zoom 1; _pan moves it (in pixels) from centred.
@@ -129,6 +130,7 @@ public partial class MapView : Control
         for (int i = 0; i < map.Count; i++)
             if (view.HasPoint(ToScreen(HexGeometry.Center(map.Width, i)))) visible.Add(i);
 
+        _season = realm.Season;
         int hoverRegion = HoverRegionIndex(realm);
         int selectedRegion = SelectedRegionIndex(realm);
 
@@ -142,6 +144,8 @@ public partial class MapView : Control
             DrawRegionLabel(realm, map, r, font);
         foreach ((Settlement s, int hex) in SettlementHexes(realm, map))
             DrawSettlement(s, ToScreen(HexGeometry.Center(map.Width, hex)), font);
+
+        DrawSeasonBadge(font, Placement == PlacementTarget.None ? 12 : 44);
 
         if (Placement == PlacementTarget.None)
         {
@@ -170,7 +174,7 @@ public partial class MapView : Control
         }
         if (terrain == HexTerrain.Lake)
         {
-            DrawColoredPolygon(outline, LakeWater);
+            DrawColoredPolygon(outline, _season == Season.Winter ? new Color("#a9c9dc") : LakeWater); // ice in winter
             return;
         }
 
@@ -183,6 +187,7 @@ public partial class MapView : Control
         double capacity = _session.Data.Biome(region.Biome).VegetationPerKm2 * region.AreaKm2;
         float green = capacity > 0 ? (float)Math.Clamp(region.Vegetation / capacity, 0, 1) : 1;
         Color fill = BareEarth.Lerp(Kit.BiomeColor(biome), 0.35f + 0.65f * green);
+        fill = SeasonTint(fill, biome, map.HeightAt(i));
         fill = fill.Lightened(map.HeightAt(i) * 0.018f);
         float jitter = (HexGeometry.StableHash(i) % 100) / 100f - 0.5f;
         fill = jitter > 0 ? fill.Lightened(jitter * 0.07f) : fill.Darkened(-jitter * 0.07f);
@@ -231,8 +236,15 @@ public partial class MapView : Control
                 foreach (Vector2 at in new[] { new Vector2(-0.3f, 0.1f), new Vector2(0.25f, -0.15f), new Vector2(0.15f, 0.35f) })
                 {
                     Vector2 p = c + nudge + at * s;
-                    DrawCircle(p, 0.17f * s, new Color("#244f2c"));
-                    DrawCircle(p + new Vector2(-0.04f, -0.05f) * s, 0.08f * s, new Color("#3c7444"));
+                    (Color crown, Color light) = _season switch
+                    {
+                        Season.Autumn => (new Color("#8c4a1f"), new Color("#d88a35")),
+                        Season.Winter => (new Color("#2c4636"), new Color("#eef3f6")), // evergreen, snow on top
+                        Season.Spring => (new Color("#2f6a35"), new Color("#7cc46a")),
+                        _ => (new Color("#244f2c"), new Color("#3c7444")),
+                    };
+                    DrawCircle(p, 0.17f * s, crown);
+                    DrawCircle(p + new Vector2(-0.04f, -0.05f) * s, 0.08f * s, light);
                 }
                 break;
             case Biome.Wetland:
@@ -249,7 +261,7 @@ public partial class MapView : Control
                 for (int k = 0; k < 3; k++)
                     DrawCircle(c + nudge + new Vector2(-0.25f + 0.25f * k, (k % 2) * 0.22f - 0.1f) * s, 0.06f * s, new Color("#f4f8fa"));
                 break;
-            case Biome.Grassland when h % 3 == 0:
+            case Biome.Grassland when h % 3 == 0 && _season != Season.Winter:
                 DrawLine(c + nudge, c + nudge + new Vector2(0.06f, -0.18f) * s, new Color("#5d7f3e"), Math.Max(1, s * 0.05f), true);
                 DrawLine(c + nudge + new Vector2(0.12f, 0) * s, c + nudge + new Vector2(0.15f, -0.15f) * s, new Color("#5d7f3e"), Math.Max(1, s * 0.05f), true);
                 break;
@@ -273,8 +285,9 @@ public partial class MapView : Control
             (Vector2 a, Vector2 b) = HexGeometry.Edge(dir);
             to = from + (a + b) / 2 * _scale;
         }
-        DrawLine(from, to, RiverWater, Math.Max(1.5f, _scale * 0.2f), antialiased: true);
-        DrawCircle(from, Math.Max(0.75f, _scale * 0.1f), RiverWater); // round joints at bends
+        Color water = _season == Season.Winter ? new Color("#bcdcef") : RiverWater;
+        DrawLine(from, to, water, Math.Max(1.5f, _scale * 0.2f), antialiased: true);
+        DrawCircle(from, Math.Max(0.75f, _scale * 0.1f), water); // round joints at bends
     }
 
     /// <summary>Coastlines and region borders, drawn along hex edges. The selected region's border is gold.</summary>
@@ -318,7 +331,12 @@ public partial class MapView : Control
             DrawString(font, pos + o, region.Name, HorizontalAlignment.Center, width, size, new Color(0, 0, 0, 0.75f));
         DrawString(font, pos, region.Name, HorizontalAlignment.Center, width, size, Kit.Text);
         if (_scale >= 12)
-            DrawString(font, pos + new Vector2(0, size * 0.95f), region.Biome.ToString(), HorizontalAlignment.Center, width, size - 3, new Color(Kit.Text, 0.75f));
+        {
+            Vector2 under = pos + new Vector2(0, size * 0.95f);
+            foreach (Vector2 o in new[] { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(1, -1), new Vector2(-1, -1) })
+                DrawString(font, under + o, region.Biome.ToString(), HorizontalAlignment.Center, width, size - 3, new Color(0, 0, 0, 0.6f));
+            DrawString(font, under, region.Biome.ToString(), HorizontalAlignment.Center, width, size - 3, new Color(Kit.Text, 0.85f));
+        }
     }
 
     private void DrawSettlement(Settlement s, Vector2 pos, Font font)
@@ -350,6 +368,50 @@ public partial class MapView : Control
         return t < 0.5f
             ? new Color("#a0703c").Lerp(new Color("#c9ccd6"), t * 2)
             : new Color("#c9ccd6").Lerp(Kit.Gold, (t - 0.5f) * 2);
+    }
+
+    // ================================================================ Seasons
+
+    /// <summary>
+    /// The land's colour this season: fresh green in spring, as-is in summer, gold and rust
+    /// in autumn, snow in winter (more on high ground; deserts barely change).
+    /// </summary>
+    private Color SeasonTint(Color fill, Biome biome, int height) => _season switch
+    {
+        Season.Spring when biome is not Biome.Desert and not Biome.Tundra and not Biome.Mountain =>
+            fill.Lerp(new Color("#86c95a"), 0.18f).Lightened(0.03f),
+        Season.Autumn => biome switch
+        {
+            Biome.Forest => fill.Lerp(new Color("#a5642c"), 0.38f),
+            Biome.Grassland or Biome.Coast => fill.Lerp(new Color("#c7a24e"), 0.4f),
+            Biome.Wetland => fill.Lerp(new Color("#8b8a52"), 0.3f),
+            _ => fill,
+        },
+        Season.Winter => biome switch
+        {
+            Biome.Desert => fill.Lerp(new Color("#d9d2c0"), 0.15f),
+            Biome.Wetland or Biome.Coast => fill.Lerp(new Color("#e6edf1"), 0.45f + height * 0.03f),
+            _ => fill.Lerp(new Color("#e9eff3"), 0.55f + height * 0.04f),
+        },
+        _ => fill,
+    };
+
+    /// <summary>The season's name, and what it means for believers, in the map's top-left corner.</summary>
+    private void DrawSeasonBadge(Font font, float top)
+    {
+        (string name, string hint) = _season switch
+        {
+            Season.Spring => ("SPRING", "animals breed, plants regrow"),
+            Season.Summer => ("SUMMER", "fields growing"),
+            Season.Autumn => ("AUTUMN", "harvest time: the most food of the year"),
+            _ => ("WINTER", "fields frozen: believers live on stored food"),
+        };
+        Color color = Kit.SeasonColor(_season);
+        var box = new Rect2(12, top, 10 + font.GetStringSize(hint, HorizontalAlignment.Left, -1, 12).X + 14, 44);
+        DrawRect(box, new Color(0.06f, 0.08f, 0.1f, 0.72f));
+        DrawRect(new Rect2(box.Position, new Vector2(4, box.Size.Y)), color); // coloured edge
+        DrawString(font, box.Position + new Vector2(14, 19), name, HorizontalAlignment.Left, -1, 15, color);
+        DrawString(font, box.Position + new Vector2(14, 36), hint, HorizontalAlignment.Left, -1, 12, Kit.Dim);
     }
 
     private Vector2[] HexOutline(Vector2 center, float size) =>
