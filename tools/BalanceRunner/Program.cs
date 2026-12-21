@@ -7,6 +7,7 @@
 using System.Globalization;
 using System.Text;
 using DivineRealm.Data;
+using DivineRealm.Sim.Actions;
 using DivineRealm.Sim.Definitions;
 using DivineRealm.Sim.Engine;
 using DivineRealm.Sim.Generation;
@@ -102,11 +103,64 @@ sealed class IdleStrategy : IStrategy
     public void Act(Realm realm, GameData data) { }
 }
 
+/// <summary>
+/// A simple, sensible god: sells resources, builds a standard set of buildings in
+/// every settled region as soon as it can afford them, and founds cities when a
+/// stage needs more settlements.
+/// </summary>
+sealed class ScriptedStrategy : IStrategy
+{
+    // Buildings to have in every region with believers, in priority order.
+    private static readonly string[] PerRegion =
+        ["berry_thicket", "shrine", "granary", "healer_hut", "school", "wheat_field", "temple", "library"];
+
+    public void Act(Realm realm, GameData data)
+    {
+        // 1. Sell everything buildings produced.
+        foreach ((string id, long amount) in realm.Inventory.Resources.ToList())
+            GodActions.Sell(realm, data, id, amount);
+
+        // 2. Build up each settled region.
+        List<string> settled = realm.Settlements.Select(s => s.RegionId).Distinct().ToList();
+        foreach (string regionId in settled)
+            foreach (string itemId in PerRegion)
+            {
+                string buildingId = data.ShopItemsById[itemId].GrantsId;
+                if (!realm.Buildings.Any(b => b.RegionId == regionId && b.BuildingId == buildingId))
+                    BuyAndPlace(realm, data, itemId, regionId);
+            }
+
+        // 3. One Moon Pool, for the dew.
+        if (settled.Count > 0 && !realm.Buildings.Any(b => b.BuildingId == "moon_pool"))
+            BuyAndPlace(realm, data, "moon_pool", settled[0]);
+
+        // 4. Found a city when the next stage needs more settlements.
+        Settlement? biggest = realm.Settlements.MaxBy(s => s.Population);
+        if (biggest is null) return;
+        bool needsSettlements = ExpansionSystem.MissingRequirements(realm, data, biggest)
+            .Any(m => m.StartsWith("settlements in realm"));
+        if (needsSettlements)
+        {
+            Region home = realm.FindRegion(biggest.RegionId)!;
+            string? empty = home.NeighborIds.FirstOrDefault(id => realm.Settlements.All(s => s.RegionId != id));
+            if (empty is not null)
+                GodActions.IssueCommand(realm, data, "found_city", empty);
+        }
+    }
+
+    private static void BuyAndPlace(Realm realm, GameData data, string itemId, string target)
+    {
+        if (GodActions.Buy(realm, data, itemId).Success)
+            GodActions.Place(realm, data, itemId, target);
+    }
+}
+
 static class Strategies
 {
     public static IStrategy Create(string name) => name.ToLowerInvariant() switch
     {
         "idle" => new IdleStrategy(),
-        _ => new IdleStrategy(),
+        "scripted" => new ScriptedStrategy(),
+        _ => throw new ArgumentException($"Unknown strategy '{name}'. Use idle or scripted."),
     };
 }

@@ -4,7 +4,62 @@ An idle god-sim with asynchronous multiplayer, for PC (mobile later).
 
 You are a god who owns a private pocket world: a **realm**. Believers settle it, grow from barbarian tribes toward advanced civilizations, and pray. Their faith generates coins. You spend those coins on cards (buildings, creatures, plants, training methods, weapons) and place them into your realm. You can also give divine commands. The realm keeps living while you're offline. Later, gods will trade with each other, form pacts, and raid each other's realms.
 
-> **Status:** early development. Phase 0 (toolchain) is done, and Phase 1 (headless simulation) is in progress. Nothing is playable yet.
+> **Status:** Phase 1 is complete. The simulation is playable in the terminal (single player). Balance numbers are first-pass placeholders.
+
+---
+
+## Play it now
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```bash
+git clone https://github.com/Defectuous/DivineRealm.git
+cd DivineRealm
+dotnet run --project src/DivineRealm.Cli
+```
+
+Name your realm and you're its god. The realm is saved to `saves/realm.json` after every command. **Time runs in real time:** one season per real hour at x1, so 6 realm years pass per real day, even while the game is closed. Use `--save other.json` to keep a second realm.
+
+### A first session
+
+```
+status                      overview: coins, faith, believers, what the next stage needs
+regions                     the map: biomes, vegetation, who lives where
+shop                        browse cards
+buy berry_thicket           buy a card (+8% food)
+place berry_thicket r1      place it in region r1
+command focus_learning s1   divine command on settlement s1
+advance 20                  SANDBOX: skip 20 years instantly, for testing
+log                         what happened
+```
+
+### All commands
+
+| Command | What it does |
+|---|---|
+| `status` (`s`) | Realm overview and the next goal |
+| `regions` (`r`), `region <id>` | Map; wildlife, buildings and active effects in one region |
+| `settlements` (`t`), `settlement <id>` | Settlements; one settlement's detail and next-stage requirements |
+| `army` | Army units, gear, formation and power |
+| `shop [category]` | Cards: plant, creature, building, training, weapon |
+| `buy <item> [qty]` | Buy cards into your inventory |
+| `inventory` (`i`) | Your cards and resources |
+| `place <item> <target>` | Region (`r1`) for buildings, plants and creatures; settlement (`s1`) for training; unit (`u1`) for weapons |
+| `sell <id> [qty\|all]` | Sell resources (e.g. Moon Dew), or unused cards for half price |
+| `commands`, `command <id> [target]` | List / issue divine commands |
+| `formation <unit> <id>` | Change a unit's formation |
+| `speed [x]` | Show or set time speed (paid per real day; drops to x1 if coins run out) |
+| `advance <years>` (`a`) | Sandbox: run years instantly |
+| `log [n]` | Recent history |
+| `save`, `quit` | Save; save and exit |
+
+### Tips
+
+- Faith depends on population, stage **and stability**: unhappy believers pray half-heartedly.
+- Reaching **Ancient** multiplies faith per believer by 100. Check `settlement s1` to see what's missing.
+- **Mortal** needs two settlements. `command found_city <region>` sends settlers to a neighbouring region.
+- Believers hunt for meat. A huge civilization can hunt species to extinction; `command ban_hunting <region>` protects them.
+- Releasing wolves keeps grazers in check, but wolves also kill believers.
 
 ---
 
@@ -71,23 +126,60 @@ cd DivineRealm
 
 dotnet build                                  # build everything
 dotnet test                                   # run all tests
-dotnet run --project src/DivineRealm.Cli      # run the CLI (placeholder for now)
+dotnet run --project src/DivineRealm.Cli      # play
 ```
+
+### Tuning balance
+
+All game numbers live in [src/DivineRealm.Data/GameData/](src/DivineRealm.Data/GameData/), with comments:
+
+| File | Contents |
+|---|---|
+| `balance.json` | Global constants: starting coins, ecosystem rates, famine, disease, speed prices, ... |
+| `stages.json` | Each civilization stage's faith, growth, housing, and requirements to reach it |
+| `biomes.json`, `species.json` | Terrain and wildlife |
+| `buildings.json`, `shop.json` | What can be built and what it costs |
+| `military.json`, `talents.json`, `commands.json`, `events.json`, `resources.json` | The rest |
+
+Edit a file and run again; the build copies it over and the loader reports any mistake by file and field. Then check the effect with the BalanceRunner:
+
+```bash
+# 1,000 realm years, one CSV row per year (coins, faith, population, stage, every species, ...)
+dotnet run --project tools/BalanceRunner -- --years 1000 --seed 1 --strategy scripted --out balance.csv
+```
+
+`--strategy idle` lets the realm run with no god; `scripted` buys a standard set of buildings and founds cities. `--dump 1` prints every region and the chronicle at the end. Open the CSV in a spreadsheet to chart it.
+
+---
+
+## How the simulation works
+
+One **tick** is one season. Each tick runs, in order:
+
+1. **Ecosystem**: vegetation regrows logistically (none in winter). Each grazer species eats its share of the reachable plants. Predators eat meat from a capped share of their prey. Hungry animals breed less and starve.
+2. **Settlements**: crops and hunting produce food. Food is eaten or rots; shortfalls cause famine. Then births (more with plenty of food and stability), deaths, disease from overcrowding, predator attacks, knowledge, stability and soldier training.
+3. **Expansion**: settlements advance a stage when they meet its requirements. Crowded settlements found new towns, and unstable ones may fall into civil war.
+4. **Buildings** produce resources on their timers.
+5. **Random events**: plague, harvest, drought, beasts, omens, fire.
+6. **Faith**: 1/24 of a day's coins are paid out (one tick = one real hour at x1).
+
+Effects from talents, buildings in range and divine commands are added up per region each tick. The code lives in [src/DivineRealm.Sim/Engine/](src/DivineRealm.Sim/Engine/).
 
 ---
 
 ## Roadmap
 
 - [x] **Phase 0: Toolchain.** .NET 10, Godot 4.8 .NET, solution scaffold
-- [ ] **Phase 1: Headless simulation core** (terminal only)
+- [x] **Phase 1: Headless simulation core** (terminal only)
   - [x] Deterministic PCG32 random number generator
-  - [ ] Models: Realm, Region, Settlement, Species, Building, Inventory, Card, ArmyUnit, plus save/load to JSON
-  - [ ] Game data loading from JSON
-  - [ ] Season tick engine: ecosystem, food, population, faith, buildings, events
-  - [ ] Shop, card placement, divine commands, time speed
-  - [ ] CLI: `status`, `advance`, `shop`, `buy`, `place`, `command`, `sell`
-  - [ ] Economy and ecosystem stability tests
-  - [ ] BalanceRunner: a 1,000-year simulation with CSV export
+  - [x] Models: Realm, Region, Settlement, Species, Building, Inventory, Card, ArmyUnit, plus save/load to JSON
+  - [x] Game data loading from JSON, with validation
+  - [x] Season tick engine: ecosystem, food, population, faith, buildings, events
+  - [x] Shop, card placement, divine commands, time speed, offline catch-up
+  - [x] Playable CLI
+  - [x] Economy and ecosystem stability tests
+  - [x] BalanceRunner: a 1,000-year simulation with CSV export
+  - [ ] Balance pass (late-game economy, prices for Tier 1+ content)
 - [ ] **Phase 2: Godot single-player client.** Map view, status panels, shop, time controls.
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.
 - [ ] **Phase 4: Marketplace and direct trading**
