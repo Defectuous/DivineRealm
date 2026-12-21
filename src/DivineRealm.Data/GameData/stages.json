@@ -1,47 +1,60 @@
 // Civilization stages. Requirements (min*) are what a settlement needs to ADVANCE INTO that stage.
+// Settlements never advance alone: when ready, the god blesses them with "ascend <settlement>",
+// paying ascensionCost coins. The first blessing (Ancient) is free, but still needs the god.
 // faithPerCapitaPerDay: coins per believer per real day at x1 speed.
+// Faith jumps: Ancient = 100x Barbarian, Mortal = 2.5x Ancient, then about 2.5x per tier.
 [
   { "stage": "Barbarian", "name": "Barbarian", "faithPerCapitaPerDay": 0.02, "productivity": 1.0,
     "birthRatePerYear": 0.055, "deathRatePerYear": 0.030, "housingMultiplier": 1, "knowledgePerCapitaPerSeason": 0.01 },
 
   { "stage": "Ancient", "name": "Ancient", "faithPerCapitaPerDay": 2, "productivity": 1.25,
     "birthRatePerYear": 0.045, "deathRatePerYear": 0.025, "housingMultiplier": 3, "knowledgePerCapitaPerSeason": 0.01,
+    "ascensionCost": 0,
     "minPopulation": 200, "minKnowledge": 80, "minStability": 0.5, "minFoodStockSeasons": 1, "minSettlementsInRealm": 1 },
 
   { "stage": "Mortal", "name": "Mortal", "faithPerCapitaPerDay": 5, "productivity": 1.5,
-    "birthRatePerYear": 0.040, "deathRatePerYear": 0.020, "housingMultiplier": 8, "knowledgePerCapitaPerSeason": 0.02,
+    "birthRatePerYear": 0.040, "deathRatePerYear": 0.020, "housingMultiplier": 7, "knowledgePerCapitaPerSeason": 0.02,
+    "ascensionCost": 1500,
     "minPopulation": 1000, "minKnowledge": 1500, "minStability": 0.6, "minFoodStockSeasons": 1.5, "minSettlementsInRealm": 2 },
 
-  { "stage": "Tier1", "name": "Tier 1", "faithPerCapitaPerDay": 20, "productivity": 1.8,
-    "birthRatePerYear": 0.035, "deathRatePerYear": 0.018, "housingMultiplier": 20, "knowledgePerCapitaPerSeason": 0.04,
+  { "stage": "Tier1", "name": "Tier 1", "faithPerCapitaPerDay": 12, "productivity": 1.7,
+    "birthRatePerYear": 0.035, "deathRatePerYear": 0.018, "housingMultiplier": 14, "knowledgePerCapitaPerSeason": 0.03,
+    "ascensionCost": 15000,
     "minPopulation": 4000, "minKnowledge": 15000, "minStability": 0.65, "minFoodStockSeasons": 2, "minSettlementsInRealm": 3 },
 
-  { "stage": "Tier2", "name": "Tier 2", "faithPerCapitaPerDay": 80, "productivity": 2.2,
-    "birthRatePerYear": 0.030, "deathRatePerYear": 0.015, "housingMultiplier": 50, "knowledgePerCapitaPerSeason": 0.08,
-    "minPopulation": 15000, "minKnowledge": 150000, "minStability": 0.7, "minFoodStockSeasons": 2, "minSettlementsInRealm": 4 },
+  { "stage": "Tier2", "name": "Tier 2", "faithPerCapitaPerDay": 30, "productivity": 1.95,
+    "birthRatePerYear": 0.030, "deathRatePerYear": 0.016, "housingMultiplier": 25, "knowledgePerCapitaPerSeason": 0.05,
+    "ascensionCost": 120000,
+    "minPopulation": 10000, "minKnowledge": 80000, "minStability": 0.7, "minFoodStockSeasons": 2, "minSettlementsInRealm": 4 },
 
-  { "stage": "Tier3", "name": "Tier 3", "faithPerCapitaPerDay": 300, "productivity": 2.7,
-    "birthRatePerYear": 0.028, "deathRatePerYear": 0.013, "housingMultiplier": 120, "knowledgePerCapitaPerSeason": 0.15,
-    "minPopulation": 50000, "minKnowledge": 1500000, "minStability": 0.7, "minFoodStockSeasons": 2, "minSettlementsInRealm": 5 },
+  { "stage": "Tier3", "name": "Tier 3", "faithPerCapitaPerDay": 75, "productivity": 2.2,
+    "birthRatePerYear": 0.027, "deathRatePerYear": 0.014, "housingMultiplier": 45, "knowledgePerCapitaPerSeason": 0.08,
+    "ascensionCost": 1000000,
+    "minPopulation": 25000, "minKnowledge": 400000, "minStability": 0.72, "minFoodStockSeasons": 2, "minSettlementsInRealm": 5 },
 
-  { "stage": "Tier4", "name": "Tier 4", "faithPerCapitaPerDay": 1200, "productivity": 3.3,
-    "birthRatePerYear": 0.025, "deathRatePerYear": 0.012, "housingMultiplier": 300, "knowledgePerCapitaPerSeason": 0.3,
-    "minPopulation": 150000, "minKnowledge": 15000000, "minStability": 0.75, "minFoodStockSeasons": 2.5, "minSettlementsInRealm": 6 },
+  { "stage": "Tier4", "name": "Tier 4", "faithPerCapitaPerDay": 180, "productivity": 2.5,
+    "birthRatePerYear": 0.024, "deathRatePerYear": 0.012, "housingMultiplier": 80, "knowledgePerCapitaPerSeason": 0.12,
+    "ascensionCost": 8000000,
+    "minPopulation": 60000, "minKnowledge": 2000000, "minStability": 0.75, "minFoodStockSeasons": 2.5, "minSettlementsInRealm": 6 },
 
-  { "stage": "Tier5", "name": "Tier 5", "faithPerCapitaPerDay": 5000, "productivity": 4.0,
-    "birthRatePerYear": 0.022, "deathRatePerYear": 0.010, "housingMultiplier": 700, "knowledgePerCapitaPerSeason": 0.6,
-    "minPopulation": 400000, "minKnowledge": 150000000, "minStability": 0.8, "minFoodStockSeasons": 2.5, "minSettlementsInRealm": 8 },
+  { "stage": "Tier5", "name": "Tier 5", "faithPerCapitaPerDay": 450, "productivity": 2.8,
+    "birthRatePerYear": 0.022, "deathRatePerYear": 0.010, "housingMultiplier": 140, "knowledgePerCapitaPerSeason": 0.18,
+    "ascensionCost": 50000000,
+    "minPopulation": 140000, "minKnowledge": 10000000, "minStability": 0.8, "minFoodStockSeasons": 2.5, "minSettlementsInRealm": 8 },
 
-  // Growth Road: Tier 5 settlements advance into whichever road the god chose (a divine command).
-  { "stage": "Cultivation", "name": "Cultivation Road", "faithPerCapitaPerDay": 20000, "productivity": 5.0,
-    "birthRatePerYear": 0.020, "deathRatePerYear": 0.006, "housingMultiplier": 1500, "knowledgePerCapitaPerSeason": 1.0,
-    "minPopulation": 1000000, "minKnowledge": 1500000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 10 },
+  // Growth Road: a Tier 5 settlement can ascend into whichever road the god chose (a divine command).
+  { "stage": "Cultivation", "name": "Cultivation Road", "faithPerCapitaPerDay": 1100, "productivity": 3.2,
+    "birthRatePerYear": 0.020, "deathRatePerYear": 0.006, "housingMultiplier": 220, "knowledgePerCapitaPerSeason": 0.3,
+    "ascensionCost": 400000000,
+    "minPopulation": 300000, "minKnowledge": 50000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 10 },
 
-  { "stage": "Martial", "name": "Martial Road", "faithPerCapitaPerDay": 20000, "productivity": 5.0,
-    "birthRatePerYear": 0.022, "deathRatePerYear": 0.008, "housingMultiplier": 1500, "knowledgePerCapitaPerSeason": 1.0,
-    "minPopulation": 1000000, "minKnowledge": 1500000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 10 },
+  { "stage": "Martial", "name": "Martial Road", "faithPerCapitaPerDay": 1100, "productivity": 3.2,
+    "birthRatePerYear": 0.022, "deathRatePerYear": 0.008, "housingMultiplier": 220, "knowledgePerCapitaPerSeason": 0.3,
+    "ascensionCost": 400000000,
+    "minPopulation": 300000, "minKnowledge": 50000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 10 },
 
-  { "stage": "Machine", "name": "Machine Road", "faithPerCapitaPerDay": 20000, "productivity": 6.0,
-    "birthRatePerYear": 0.020, "deathRatePerYear": 0.008, "housingMultiplier": 1500, "knowledgePerCapitaPerSeason": 1.2,
-    "minPopulation": 1000000, "minKnowledge": 1500000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 10 },
+  { "stage": "Machine", "name": "Machine Road", "faithPerCapitaPerDay": 1100, "productivity": 3.6,
+    "birthRatePerYear": 0.020, "deathRatePerYear": 0.008, "housingMultiplier": 220, "knowledgePerCapitaPerSeason": 0.35,
+    "ascensionCost": 400000000,
+    "minPopulation": 300000, "minKnowledge": 50000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 10 },
 ]

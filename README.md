@@ -18,7 +18,7 @@ cd DivineRealm
 dotnet run --project src/DivineRealm.Cli
 ```
 
-Name your realm and you're its god. The realm is saved to `saves/realm.json` after every command. **Time runs in real time:** one season per real hour at x1, so 6 realm years pass per real day, even while the game is closed. Use `--save other.json` to keep a second realm.
+Name your realm and you're its god. The realm is saved to `saves/realm.json` after every command. **Time runs in real time:** one season per real hour at x1, so 6 realm years pass per real day, even while the game is closed (up to 90 days of absence are caught up). Use `--save other.json` to keep a second realm.
 
 ### A first session
 
@@ -28,8 +28,11 @@ regions                     the map: biomes, vegetation, who lives where
 shop                        browse cards
 buy berry_thicket           buy a card (+8% food)
 place berry_thicket r1      place it in region r1
+buy goat_herd               20 goats: meat without hunting
+place goat_herd s1          give them to settlement s1
 command focus_learning s1   divine command on settlement s1
 advance 20                  SANDBOX: skip 20 years instantly, for testing
+ascend s1                   bless a ready settlement into its next age
 log                         what happened
 ```
 
@@ -39,12 +42,13 @@ log                         what happened
 |---|---|
 | `status` (`s`) | Realm overview and the next goal |
 | `regions` (`r`), `region <id>` | Map; wildlife, buildings and active effects in one region |
-| `settlements` (`t`), `settlement <id>` | Settlements; one settlement's detail and next-stage requirements |
+| `settlements` (`t`), `settlement <id>` | Settlements; one settlement's detail, livestock and next-stage requirements |
+| `ascend <settlement>` | Bless a ready settlement into its next stage (costs coins from Mortal on) |
 | `army` | Army units, gear, formation and power |
-| `shop [category]` | Cards: plant, creature, building, training, weapon |
+| `shop [category]` | Cards: plant, creature, livestock, building, training, weapon |
 | `buy <item> [qty]` | Buy cards into your inventory |
 | `inventory` (`i`) | Your cards and resources |
-| `place <item> <target>` | Region (`r1`) for buildings, plants and creatures; settlement (`s1`) for training; unit (`u1`) for weapons |
+| `place <item> <target>` | Region (`r1`) for buildings, plants and creatures; settlement (`s1`) for livestock and training; unit (`u1`) for weapons |
 | `sell <id> [qty\|all]` | Sell resources (e.g. Moon Dew), or unused cards for half price |
 | `commands`, `command <id> [target]` | List / issue divine commands |
 | `formation <unit> <id>` | Change a unit's formation |
@@ -56,9 +60,11 @@ log                         what happened
 ### Tips
 
 - Faith depends on population, stage **and stability**: unhappy believers pray half-heartedly.
+- **Believers never advance on their own.** When a settlement meets a stage's requirements the chronicle says it `awaits your blessing`; then `ascend` it. The first blessing (Ancient) is free; later ones cost more each age.
 - Reaching **Ancient** multiplies faith per believer by 100. Check `settlement s1` to see what's missing.
 - **Mortal** needs two settlements. `command found_city <region>` sends settlers to a neighbouring region.
 - Believers hunt for meat. A huge civilization can hunt species to extinction; `command ban_hunting <region>` protects them.
+- **Livestock** (goats, sheep, chickens, pigs, cattle) feed their settlement before anyone hunts, so wildlife is spared. Herds grow up to what the village can tend, graze the region's plants, and sheep and chickens also give wool and eggs to sell.
 - Releasing wolves keeps grazers in check, but wolves also kill believers.
 
 ---
@@ -70,7 +76,8 @@ log                         what happened
 | **Realm** | 100k–1M km², split into a graph of regions. Each region has a biome and climate with seasons. Each realm has a talent graded F–S and possibly a rare hidden talent. |
 | **Believers** | Tracked as settlement populations, not individuals. Settlements advance through civilization stages: Barbarian → Ancient → Mortal → Tier 1–5 → a Growth Road (Cultivation / Martial / Machine). |
 | **Faith economy** | Coins per day = Σ (population × faith per person at that stage). Each stage brings a big jump in faith. Demigod status unlocks at 1,000 coins/day. |
-| **Ecosystem** | Species populations with predator/prey/grazing dynamics, carrying capacity, overgrazing and extinction. |
+| **Ecosystem** | Wild species (deer, bison, elk, boar, goats, fish, wolves, bears, lynx, crocodiles, ...) with predator/prey/grazing dynamics, carrying capacity, overgrazing and extinction. |
+| **Livestock** | Cultivated herds owned by settlements. They supply meat (less hunting needed) and products, and compete with wild grazers for plants. |
 | **Buildings & cards** | A catalog of items with prices and effects, defined in JSON. Buildings produce resources on realm-year timers or give buffs in a radius. |
 | **Divine commands** | Paid orders that believers follow ("focus on training", "don't hunt in X", "found a new city"). |
 | **Time** | At x1 speed a realm lives **6 years per real day**: 1 season = 1 real hour. You can pay for faster speeds. Offline time is caught up when the realm loads. |
@@ -136,8 +143,8 @@ All game numbers live in [src/DivineRealm.Data/GameData/](src/DivineRealm.Data/G
 | File | Contents |
 |---|---|
 | `balance.json` | Global constants: starting coins, ecosystem rates, famine, disease, speed prices, ... |
-| `stages.json` | Each civilization stage's faith, growth, housing, and requirements to reach it |
-| `biomes.json`, `species.json` | Terrain and wildlife |
+| `stages.json` | Each civilization stage's faith, growth, housing, requirements and blessing cost |
+| `biomes.json`, `species.json`, `livestock.json` | Terrain, wildlife and cultivated animals |
 | `buildings.json`, `shop.json` | What can be built and what it costs |
 | `military.json`, `talents.json`, `commands.json`, `events.json`, `resources.json` | The rest |
 
@@ -148,7 +155,7 @@ Edit a file and run again; the build copies it over and the loader reports any m
 dotnet run --project tools/BalanceRunner -- --years 1000 --seed 1 --strategy scripted --out balance.csv
 ```
 
-`--strategy idle` lets the realm run with no god; `scripted` buys a standard set of buildings and founds cities. `--dump 1` prints every region and the chronicle at the end. Open the CSV in a spreadsheet to chart it.
+`--strategy idle` lets the realm run with no god; `scripted` blesses ready settlements, keeps livestock, buys a standard set of buildings and founds cities. (An idle realm now stays Barbarian, since every stage needs the god.) `--dump 1` prints every region and the chronicle at the end. Open the CSV in a spreadsheet to chart it.
 
 ---
 
@@ -157,8 +164,8 @@ dotnet run --project tools/BalanceRunner -- --years 1000 --seed 1 --strategy scr
 One **tick** is one season. Each tick runs, in order:
 
 1. **Ecosystem**: vegetation regrows logistically (none in winter). Each grazer species eats its share of the reachable plants. Predators eat meat from a capped share of their prey. Hungry animals breed less and starve.
-2. **Settlements**: crops and hunting produce food. Food is eaten or rots; shortfalls cause famine. Then births (more with plenty of food and stability), deaths, disease from overcrowding, predator attacks, knowledge, stability and soldier training.
-3. **Expansion**: settlements advance a stage when they meet its requirements. Crowded settlements found new towns, and unstable ones may fall into civil war.
+2. **Settlements**: crops, herds and hunting produce food (herd meat first, so less is hunted). Food is eaten or rots; shortfalls cause famine. Then births (more with plenty of food and stability), deaths, disease from overcrowding, predator attacks, knowledge, stability and soldier training.
+3. **Expansion**: settlements that meet a stage's requirements announce they're ready; the god advances them with `ascend`. Crowded settlements found new towns, and unstable ones may fall into civil war.
 4. **Buildings** produce resources on their timers.
 5. **Random events**: plague, harvest, drought, beasts, omens, fire.
 6. **Faith**: 1/24 of a day's coins are paid out (one tick = one real hour at x1).
@@ -179,7 +186,7 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] Playable CLI
   - [x] Economy and ecosystem stability tests
   - [x] BalanceRunner: a 1,000-year simulation with CSV export
-  - [ ] Balance pass (late-game economy, prices for Tier 1+ content)
+  - [x] Balance pass: blessings required for every stage, livestock, more wildlife, Tier 1+ buildings, gear and training, 90-day offline cap
 - [ ] **Phase 2: Godot single-player client.** Map view, status panels, shop, time controls.
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.
 - [ ] **Phase 4: Marketplace and direct trading**

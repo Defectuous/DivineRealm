@@ -46,6 +46,7 @@ public static class GameDataLoader
         var stages = Read<List<StageDef>>(directory, "stages.json", errors);
         var biomes = Read<List<BiomeDef>>(directory, "biomes.json", errors);
         var species = Read<List<SpeciesDef>>(directory, "species.json", errors);
+        var livestock = Read<List<LivestockDef>>(directory, "livestock.json", errors);
         var buildings = Read<List<BuildingDef>>(directory, "buildings.json", errors);
         var military = Read<MilitaryFile>(directory, "military.json", errors);
         var shop = Read<List<ShopItemDef>>(directory, "shop.json", errors);
@@ -60,7 +61,7 @@ public static class GameDataLoader
         // `!` tells the compiler "I know this isn't null here". Safe because any
         // null result added an error above, and we've already thrown.
         var data = new GameData(
-            balance, stages!, biomes!, species!, buildings!,
+            balance, stages!, biomes!, species!, livestock!, buildings!,
             military!.Trainings, military.Gear, military.Formations,
             shop!, talents!, commands!, resources!, events!);
 

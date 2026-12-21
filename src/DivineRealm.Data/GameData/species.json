@@ -1,6 +1,8 @@
+// Natural wildlife. (Cultivated animals kept by settlements are in livestock.json.)
 // foodPerSeason: grazers = vegetation eaten per head; predators = meat eaten per head (prey give meatPerHead each).
 // dangerPerSeason: share of a settlement killed per season = dangerPerSeason x (predators per km2). Capped at 2%.
 [
+  // ---- Grazers ----
   { "id": "deer", "name": "Deer", "diet": "Grazer", "biomes": ["Grassland", "Forest"],
     "startDensityPerKm2": 1.5, "birthRatePerYear": 0.45, "deathRatePerYear": 0.15, "foodPerSeason": 1.0,
     "huntable": true, "meatPerHead": 30 },
@@ -8,6 +10,18 @@
   { "id": "rabbit", "name": "Rabbit", "diet": "Grazer", "biomes": ["Grassland", "Forest", "Tundra", "Desert"],
     "startDensityPerKm2": 8, "birthRatePerYear": 2.0, "deathRatePerYear": 0.8, "foodPerSeason": 0.1,
     "huntable": true, "meatPerHead": 1.5 },
+
+  { "id": "bison", "name": "Bison", "diet": "Grazer", "biomes": ["Grassland", "Tundra"],
+    "startDensityPerKm2": 0.3, "birthRatePerYear": 0.35, "deathRatePerYear": 0.1, "foodPerSeason": 1.2,
+    "huntable": true, "meatPerHead": 150 },
+
+  { "id": "gazelle", "name": "Gazelle", "diet": "Grazer", "biomes": ["Desert", "Grassland"],
+    "startDensityPerKm2": 0.8, "birthRatePerYear": 0.5, "deathRatePerYear": 0.18, "foodPerSeason": 0.5,
+    "huntable": true, "meatPerHead": 15 },
+
+  { "id": "elk", "name": "Elk", "diet": "Grazer", "biomes": ["Forest", "Tundra", "Mountain"],
+    "startDensityPerKm2": 0.5, "birthRatePerYear": 0.35, "deathRatePerYear": 0.12, "foodPerSeason": 2.0,
+    "huntable": true, "meatPerHead": 80 },
 
   { "id": "boar", "name": "Boar", "diet": "Grazer", "biomes": ["Forest", "Wetland"],
     "startDensityPerKm2": 0.8, "birthRatePerYear": 0.6, "deathRatePerYear": 0.2, "foodPerSeason": 1.2,
@@ -17,19 +31,36 @@
     "startDensityPerKm2": 1.0, "birthRatePerYear": 0.4, "deathRatePerYear": 0.15, "foodPerSeason": 0.8,
     "huntable": true, "meatPerHead": 25 },
 
+  { "id": "waterfowl", "name": "Waterfowl", "diet": "Grazer", "biomes": ["Wetland", "Coast"],
+    "startDensityPerKm2": 5, "birthRatePerYear": 1.5, "deathRatePerYear": 0.6, "foodPerSeason": 0.05,
+    "huntable": true, "meatPerHead": 1 },
+
   { "id": "fish", "name": "Fish", "diet": "Grazer", "biomes": ["Coast", "Wetland"],
     "startDensityPerKm2": 20, "birthRatePerYear": 1.0, "deathRatePerYear": 0.4, "foodPerSeason": 0.05,
     "huntable": true, "meatPerHead": 1 },
 
+  // ---- Predators ----
   { "id": "wolf", "name": "Wolf", "diet": "Predator", "biomes": ["Grassland", "Forest", "Mountain", "Tundra"],
     "startDensityPerKm2": 0.01, "birthRatePerYear": 0.5, "deathRatePerYear": 0.2, "foodPerSeason": 120,
-    "prey": ["deer", "boar", "mountain_goat", "rabbit"], "dangerPerSeason": 0.05 },
+    "prey": ["deer", "elk", "bison", "boar", "mountain_goat", "gazelle", "rabbit"], "dangerPerSeason": 0.05 },
 
   { "id": "fox", "name": "Fox", "diet": "Predator", "biomes": ["Grassland", "Forest", "Desert"],
     "startDensityPerKm2": 0.05, "birthRatePerYear": 0.7, "deathRatePerYear": 0.3, "foodPerSeason": 12,
     "prey": ["rabbit"] },
 
+  { "id": "lynx", "name": "Lynx", "diet": "Predator", "biomes": ["Forest", "Mountain", "Tundra"],
+    "startDensityPerKm2": 0.01, "birthRatePerYear": 0.5, "deathRatePerYear": 0.2, "foodPerSeason": 12,
+    "prey": ["rabbit", "mountain_goat"], "dangerPerSeason": 0.01 },
+
+  { "id": "jackal", "name": "Jackal", "diet": "Predator", "biomes": ["Desert", "Grassland"],
+    "startDensityPerKm2": 0.02, "birthRatePerYear": 0.6, "deathRatePerYear": 0.25, "foodPerSeason": 15,
+    "prey": ["gazelle", "rabbit"], "dangerPerSeason": 0.02 },
+
   { "id": "bear", "name": "Bear", "diet": "Predator", "biomes": ["Forest", "Mountain"],
     "startDensityPerKm2": 0.005, "birthRatePerYear": 0.25, "deathRatePerYear": 0.1, "foodPerSeason": 80,
-    "prey": ["deer", "boar", "mountain_goat", "fish", "rabbit"], "dangerPerSeason": 0.1 },
+    "prey": ["deer", "elk", "boar", "mountain_goat", "fish", "rabbit"], "dangerPerSeason": 0.1 },
+
+  { "id": "crocodile", "name": "Crocodile", "diet": "Predator", "biomes": ["Wetland", "Coast"],
+    "startDensityPerKm2": 0.008, "birthRatePerYear": 0.3, "deathRatePerYear": 0.08, "foodPerSeason": 40,
+    "prey": ["fish", "waterfowl", "boar"], "dangerPerSeason": 0.2 },
 ]

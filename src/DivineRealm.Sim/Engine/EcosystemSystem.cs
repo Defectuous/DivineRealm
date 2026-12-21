@@ -37,13 +37,15 @@ public static class EcosystemSystem
         // too high, too far, or too tough), so plants are never grazed to zero.
         // Each grazer species gets an equal share of what's reachable: different
         // animals eat different plants, so they don't all compete for the same food.
-        int grazerSpecies = 0;
+        // Livestock herds graze too, and each herd counts as one more mouth at the table.
+        IReadOnlyList<Herd> herds = ctx.HerdsIn(region.Id);
+        int grazers = herds.Count(h => h.Count > 0);
         foreach (SpeciesPopulation pop in pops)
-            if (pop.Count > 0 && ctx.Data.SpeciesById[pop.SpeciesId].Diet == Diet.Grazer) grazerSpecies++;
+            if (pop.Count > 0 && ctx.Data.SpeciesById[pop.SpeciesId].Diet == Diet.Grazer) grazers++;
 
-        if (grazerSpecies > 0)
+        if (grazers > 0)
         {
-            double sharePerSpecies = veg * bal.MaxGrazingFraction / grazerSpecies;
+            double share = veg * bal.MaxGrazingFraction / grazers;
             double totalEaten = 0;
             foreach (SpeciesPopulation pop in pops)
             {
@@ -51,9 +53,18 @@ public static class EcosystemSystem
                 if (def.Diet != Diet.Grazer || pop.Count <= 0) continue;
 
                 double wanted = pop.Count * def.FoodPerSeason;
-                double eaten = Math.Min(wanted, sharePerSpecies);
+                double eaten = Math.Min(wanted, share);
                 totalEaten += eaten;
                 GrowOrShrink(ctx, pop, def, fed: eaten / wanted);
+            }
+            foreach (Herd herd in herds)
+            {
+                if (herd.Count <= 0) continue;
+                LivestockDef def = ctx.Data.LivestockById[herd.LivestockId];
+                double wanted = herd.Count * def.FodderPerSeason;
+                double eaten = Math.Min(wanted, share);
+                totalEaten += eaten;
+                GrowHerd(ctx, herd, def, fed: wanted > 0 ? eaten / wanted : 1);
             }
             veg -= totalEaten;
         }
@@ -114,6 +125,22 @@ public static class EcosystemSystem
         double births = def.BirthRatePerYear * bal.SeasonBirthFactors[ctx.SeasonIndex] / Realm.TicksPerYear * fed;
         double deaths = def.DeathRatePerYear / Realm.TicksPerYear + (1 - fed) * bal.AnimalStarvationPerSeason;
         pop.Count = Math.Max(0, pop.Count * (1 + births - deaths));
+    }
+
+    /// <summary>
+    /// One season of herd growth. Herds grow logistically toward what their owners
+    /// can tend (HeadsPerPerson × population) and starve when fodder runs short.
+    /// </summary>
+    private static void GrowHerd(TickContext ctx, Herd herd, LivestockDef def, double fed)
+    {
+        double owners = ctx.Settlement(herd.SettlementId)?.Population ?? 0;
+        double capacity = owners * def.HeadsPerPerson;
+
+        double growth = capacity > 0
+            ? def.GrowthRatePerYear / Realm.TicksPerYear * fed * (1 - herd.Count / capacity)
+            : -0.25; // no herders left: the animals wander off
+        double starvation = (1 - fed) * ctx.Balance.AnimalStarvationPerSeason;
+        herd.Count = Math.Max(0, herd.Count * (1 + growth - starvation));
     }
 
     /// <summary>Maximum vegetation the region can hold, including bonuses.</summary>

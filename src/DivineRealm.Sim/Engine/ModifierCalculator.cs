@@ -23,12 +23,19 @@ public static class ModifierCalculator
         }
 
         // Buildings affect their own region and every region within their radius.
+        // Copies of the same building don't stack: a region gets each building's
+        // effects at most once (two shrines nearby still give +10%, not +20%).
+        // Different buildings do combine (shrine + temple = +35%).
+        var applied = new HashSet<(string RegionId, string BuildingId)>(); // a tuple, like Python's (a, b)
         foreach (PlacedBuilding building in realm.Buildings)
         {
             if (!data.BuildingsById.TryGetValue(building.BuildingId, out BuildingDef? def)) continue;
             foreach (string regionId in RegionsWithin(realm, building.RegionId, def.Radius))
+            {
+                if (!applied.Add((regionId, def.Id))) continue; // already counted here
                 foreach (EffectDef effect in def.Effects)
                     mods[regionId].Add(effect);
+            }
         }
 
         // Active divine commands affect their target region.

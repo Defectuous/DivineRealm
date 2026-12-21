@@ -85,6 +85,7 @@ public static class GodActions
         {
             ItemCategory.Building or ItemCategory.Plant => PlaceBuilding(realm, data, item, targetId),
             ItemCategory.Creature => PlaceCreature(realm, data, item, targetId),
+            ItemCategory.Livestock => PlaceLivestock(realm, data, item, targetId),
             ItemCategory.Training => PlaceTraining(realm, data, item, targetId),
             ItemCategory.Weapon => PlaceWeapon(realm, data, item, targetId),
             _ => ActionResult.Fail($"{item.Name} can't be placed."),
@@ -132,6 +133,27 @@ public static class GodActions
         return ActionResult.Ok($"Released {item.Quantity:N0} {species.Name} into {region.Name}.");
     }
 
+    private static ActionResult PlaceLivestock(Realm realm, GameData data, ShopItemDef item, string settlementId)
+    {
+        Settlement? s = realm.FindSettlement(settlementId);
+        if (s is null) return ActionResult.Fail($"Livestock must be given to a settlement (e.g. s1). '{settlementId}' isn't one.");
+
+        LivestockDef def = data.LivestockById[item.GrantsId];
+        Biome biome = realm.FindRegion(s.RegionId)!.Biome;
+        if (!def.Biomes.Contains(biome))
+            return ActionResult.Fail($"{def.Name} can't be kept in {biome}. They need: {string.Join(", ", def.Biomes)}.");
+        if (s.Stage < def.MinStage)
+            return ActionResult.Fail($"{s.Name} must reach the {data.Stage(def.MinStage).Name} stage to keep {def.Name}.");
+
+        Herd? herd = realm.Herds.FirstOrDefault(h => h.SettlementId == s.Id && h.LivestockId == def.Id);
+        if (herd is null)
+            realm.Herds.Add(new Herd { LivestockId = def.Id, SettlementId = s.Id, Count = item.Quantity });
+        else
+            herd.Count += item.Quantity;
+
+        return ActionResult.Ok($"{s.Name} now tends {item.Quantity:N0} more {def.Name} (up to {s.Population * def.HeadsPerPerson:N0} with its current people).");
+    }
+
     private static ActionResult PlaceTraining(Realm realm, GameData data, ShopItemDef item, string settlementId)
     {
         Settlement? s = realm.FindSettlement(settlementId);
@@ -154,6 +176,35 @@ public static class GodActions
         GearDef gear = data.GearById[item.GrantsId];
         unit.GearId = gear.Id;
         return ActionResult.Ok($"{unit.Name} now carry {gear.Name} (×{gear.PowerMultiplier} power).");
+    }
+
+    // ---------------------------------------------------------------- Ascension
+
+    /// <summary>
+    /// Blesses a settlement into its next civilization stage. Settlements never advance
+    /// on their own: they must meet the stage's requirements, and the god must pay its cost.
+    /// </summary>
+    public static ActionResult Ascend(Realm realm, GameData data, string settlementId)
+    {
+        Settlement? s = realm.FindSettlement(settlementId);
+        if (s is null) return ActionResult.Fail($"There is no settlement '{settlementId}'.");
+
+        CivStage? next = ExpansionSystem.NextStage(realm, s);
+        if (next is null)
+            return ActionResult.Fail(s.Stage == CivStage.Tier5
+                ? $"{s.Name} is at Tier 5. Choose a Growth Road first (see 'commands')."
+                : $"{s.Name} has reached the final stage.");
+
+        StageDef stage = data.Stage(next.Value);
+        List<string> missing = ExpansionSystem.MissingRequirements(realm, data, s);
+        if (missing.Count > 0)
+            return ActionResult.Fail($"{s.Name} isn't ready for the {stage.Name} age: {string.Join("; ", missing)}.");
+        if (realm.Coins < stage.AscensionCost)
+            return ActionResult.Fail($"Blessing {s.Name} into the {stage.Name} age costs {stage.AscensionCost:N0} coins; you have {realm.Coins:N0}.");
+
+        realm.Coins -= stage.AscensionCost;
+        WithContext(realm, data, ctx => ExpansionSystem.Advance(ctx, s, next.Value));
+        return ActionResult.Ok($"{s.Name} has entered the {stage.Name} age! ({(stage.AscensionCost == 0 ? "free blessing" : $"−{stage.AscensionCost:N0} coins")})");
     }
 
     // ---------------------------------------------------------------- Divine commands
@@ -228,14 +279,24 @@ public static class GodActions
         if (source.Population < data.Balance.MinPopulationForCommandFounding)
             return ActionResult.Fail($"{source.Name} is too small to send settlers (needs {data.Balance.MinPopulationForCommandFounding:N0} people).");
 
-        // FoundSettlement uses the realm's RNG for the town name, so borrow it and save its new position.
-        var rng = Pcg32.FromState(realm.RngState);
-        var ctx = new TickContext(realm, data, rng);
-        Settlement founded = ExpansionSystem.FoundSettlement(ctx, source, target, data.Balance.FoundingPopulationShare);
-        realm.RngState = rng.GetState();
-
-        ctx.Log($"By divine command, settlers from {source.Name} founded {founded.Name} in {target.Name}.");
+        Settlement founded = null!; // assigned inside the lambda below
+        WithContext(realm, data, ctx =>
+        {
+            founded = ExpansionSystem.FoundSettlement(ctx, source, target, data.Balance.FoundingPopulationShare);
+            ctx.Log($"By divine command, settlers from {source.Name} founded {founded.Name} in {target.Name}.");
+        });
         return ActionResult.Ok($"{founded.Population:N0} settlers from {source.Name} founded {founded.Name} ({founded.Id}) in {target.Name}.");
+    }
+
+    /// <summary>
+    /// Runs engine code outside a tick. It borrows the realm's RNG (e.g. for a town
+    /// name) and saves the RNG's new position afterwards, so determinism is kept.
+    /// </summary>
+    private static void WithContext(Realm realm, GameData data, Action<TickContext> work)
+    {
+        var rng = Pcg32.FromState(realm.RngState);
+        work(new TickContext(realm, data, rng));
+        realm.RngState = rng.GetState();
     }
 
     private static ActionResult ChooseRoad(Realm realm, GameData data, CommandDef cmd)

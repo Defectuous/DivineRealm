@@ -271,4 +271,115 @@ public class GodActionsTests
         Assert.True(GodActions.SetFormation(realm, Data, "u1", "skirmish").Success);
         Assert.Equal("skirmish", realm.Army[0].FormationId);
     }
+
+    // ---------------------------------------------------------------- Ascension
+
+    /// <summary>Gives the first settlement everything it needs for the Ancient age.</summary>
+    private static Settlement MakeReadyForAncient(Realm realm)
+    {
+        Settlement s = realm.Settlements[0];
+        StageDef ancient = Data.Stage(CivStage.Ancient);
+        s.Population = Math.Max(s.Population, ancient.MinPopulation + 50);
+        s.Knowledge = Math.Max(s.Knowledge, ancient.MinKnowledge + 10);
+        s.FoodStock = (long)(s.Population * 10);
+        s.Stability = 1;
+        return s;
+    }
+
+    [Fact]
+    public void CannotAscendBeforeRequirementsAreMet()
+    {
+        Realm realm = NewRealm();
+        Settlement s = realm.Settlements[0];
+        s.Knowledge = 0;
+
+        ActionResult result = GodActions.Ascend(realm, Data, s.Id);
+
+        Assert.False(result.Success);
+        Assert.Equal(CivStage.Barbarian, s.Stage);
+    }
+
+    [Fact]
+    public void AscendingAdvancesTheStageAndChargesTheCost()
+    {
+        Realm realm = NewRealm();
+        Settlement s = MakeReadyForAncient(realm);
+        Assert.Empty(ExpansionSystem.MissingRequirements(realm, Data, s));
+        long before = realm.Coins;
+
+        ActionResult result = GodActions.Ascend(realm, Data, s.Id);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(CivStage.Ancient, s.Stage);
+        Assert.Equal(before - Data.Stage(CivStage.Ancient).AscensionCost, realm.Coins);
+    }
+
+    [Fact]
+    public void AscendingNeedsEnoughCoins()
+    {
+        Realm realm = NewRealm();
+        Settlement s = MakeReadyForAncient(realm);
+        s.Stage = CivStage.Ancient; // the next step (Mortal) costs coins
+        StageDef mortal = Data.Stage(CivStage.Mortal);
+        realm.Coins = mortal.AscensionCost - 1;
+
+        ActionResult result = GodActions.Ascend(realm, Data, s.Id);
+
+        Assert.False(result.Success);
+        Assert.Equal(CivStage.Ancient, s.Stage);
+        Assert.Equal(mortal.AscensionCost - 1, realm.Coins);
+    }
+
+    // ---------------------------------------------------------------- Livestock
+
+    [Fact]
+    public void PlacingLivestockCreatesAHerd()
+    {
+        Realm realm = NewRealm();
+        Settlement s = realm.Settlements[0]; // region 0 is always grassland: goats are fine
+        Assert.True(GodActions.Buy(realm, Data, "goat_herd").Success);
+
+        ActionResult result = GodActions.Place(realm, Data, "goat_herd", s.Id);
+
+        Assert.True(result.Success, result.Message);
+        Herd herd = Assert.Single(realm.Herds);
+        Assert.Equal("goat", herd.LivestockId);
+        Assert.Equal(s.Id, herd.SettlementId);
+        Assert.Equal(Data.ShopItemsById["goat_herd"].Quantity, herd.Count);
+        Assert.Equal(0, realm.Inventory.CardCount("goat_herd"));
+    }
+
+    [Fact]
+    public void LivestockNeedsItsStage()
+    {
+        Realm realm = NewRealm();
+        Settlement s = realm.Settlements[0];
+        realm.Inventory.AddCards("cattle_herd", 1); // given directly, as if bought earlier
+
+        Assert.False(GodActions.Place(realm, Data, "cattle_herd", s.Id).Success); // needs Mortal
+        Assert.Empty(realm.Herds);
+
+        s.Stage = CivStage.Mortal;
+        Assert.True(GodActions.Place(realm, Data, "cattle_herd", s.Id).Success);
+    }
+
+    [Fact]
+    public void HerdsFeedTheirSettlement()
+    {
+        // Two identical realms; one gets a goat herd. Herd meat is extra food, so that
+        // settlement ends up with more people or more food in store.
+        // (Herds also graze, so wild grazers nearby get a little less to eat.)
+        Realm plain = NewRealm();
+        Realm herding = NewRealm();
+        Settlement s = herding.Settlements[0];
+        herding.Herds.Add(new Herd { LivestockId = "goat", SettlementId = s.Id, Count = s.Population });
+
+        TickEngine.Advance(plain, Data, 10 * Realm.TicksPerYear);
+        TickEngine.Advance(herding, Data, 10 * Realm.TicksPerYear);
+
+        Assert.True(herding.Herds[0].Count > 0, "herd died out");
+        Settlement p = plain.Settlements[0], h = herding.Settlements[0];
+        Assert.True(h.Population + h.FoodStock > p.Population + p.FoodStock,
+            $"herding pop {h.Population:N0} food {h.FoodStock:N0} vs plain pop {p.Population:N0} food {p.FoodStock:N0}");
+    }
 }

@@ -83,6 +83,7 @@ public sealed class Realm
     public List<Region> Regions { get; init; } = [];
     public List<Settlement> Settlements { get; init; } = [];
     public List<SpeciesPopulation> Species { get; init; } = [];
+    public List<Herd> Herds { get; init; } = [];
     public List<PlacedBuilding> Buildings { get; init; } = [];
     public List<ArmyUnit> Army { get; init; } = [];
     public Inventory Inventory { get; init; } = new();

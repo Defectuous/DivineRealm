@@ -16,6 +16,7 @@ public sealed class GameData
     public IReadOnlyList<StageDef> Stages { get; }
     public IReadOnlyList<BiomeDef> Biomes { get; }
     public IReadOnlyList<SpeciesDef> Species { get; }
+    public IReadOnlyList<LivestockDef> Livestock { get; }
     public IReadOnlyList<BuildingDef> Buildings { get; }
     public IReadOnlyList<TrainingDef> Trainings { get; }
     public IReadOnlyList<GearDef> Gear { get; }
@@ -29,6 +30,7 @@ public sealed class GameData
     // C# vs Python: IReadOnlyDictionary is a dict you can read but not change.
     // The underlying Dictionary is private, so nothing outside can modify it.
     public IReadOnlyDictionary<string, SpeciesDef> SpeciesById { get; }
+    public IReadOnlyDictionary<string, LivestockDef> LivestockById { get; }
     public IReadOnlyDictionary<string, BuildingDef> BuildingsById { get; }
     public IReadOnlyDictionary<string, TrainingDef> TrainingsById { get; }
     public IReadOnlyDictionary<string, GearDef> GearById { get; }
@@ -46,6 +48,7 @@ public sealed class GameData
         IEnumerable<StageDef> stages,
         IEnumerable<BiomeDef> biomes,
         IEnumerable<SpeciesDef> species,
+        IEnumerable<LivestockDef> livestock,
         IEnumerable<BuildingDef> buildings,
         IEnumerable<TrainingDef> trainings,
         IEnumerable<GearDef> gear,
@@ -60,6 +63,7 @@ public sealed class GameData
         Stages = stages.ToList();
         Biomes = biomes.ToList();
         Species = species.ToList();
+        Livestock = livestock.ToList();
         Buildings = buildings.ToList();
         Trainings = trainings.ToList();
         Gear = gear.ToList();
@@ -74,6 +78,7 @@ public sealed class GameData
         // duplicate keys. Validate() reports duplicates more readably first,
         // so these use a helper that keeps the first and skips repeats.
         SpeciesById = ById(Species, s => s.Id);
+        LivestockById = ById(Livestock, l => l.Id);
         BuildingsById = ById(Buildings, b => b.Id);
         TrainingsById = ById(Trainings, t => t.Id);
         GearById = ById(Gear, g => g.Id);
@@ -111,6 +116,7 @@ public sealed class GameData
 
         // --- Duplicates ---
         CheckUnique(errors, "species", Species.Select(s => s.Id));
+        CheckUnique(errors, "livestock", Livestock.Select(l => l.Id));
         CheckUnique(errors, "building", Buildings.Select(x => x.Id));
         CheckUnique(errors, "training", Trainings.Select(x => x.Id));
         CheckUnique(errors, "gear", Gear.Select(x => x.Id));
@@ -157,6 +163,19 @@ public sealed class GameData
             }
         }
 
+        // --- Livestock ---
+        foreach (LivestockDef l in Livestock)
+        {
+            if (l.Biomes.Count == 0) errors.Add($"livestock '{l.Id}': no biomes");
+            if (l.GrowthRatePerYear <= 0 || l.HeadsPerPerson <= 0) errors.Add($"livestock '{l.Id}': growth and headsPerPerson must be > 0");
+            if (l.FodderPerSeason < 0 || l.MeatPerHeadPerSeason < 0) errors.Add($"livestock '{l.Id}': negative fodder or meat");
+            if (l.ProductResourceId is not null && !ResourcesById.ContainsKey(l.ProductResourceId))
+                errors.Add($"livestock '{l.Id}': unknown product resource '{l.ProductResourceId}'");
+        }
+
+        foreach (StageDef st in Stages)
+            if (st.AscensionCost < 0) errors.Add($"stage {st.Stage}: negative ascensionCost");
+
         // --- Buildings ---
         foreach (BuildingDef bd in Buildings)
         {
@@ -177,12 +196,14 @@ public sealed class GameData
                 // C# vs Python: a `switch` expression is like `match` returning a value.
                 ItemCategory.Building or ItemCategory.Plant => BuildingsById.ContainsKey(item.GrantsId),
                 ItemCategory.Creature => SpeciesById.ContainsKey(item.GrantsId),
+                ItemCategory.Livestock => LivestockById.ContainsKey(item.GrantsId),
                 ItemCategory.Training => TrainingsById.ContainsKey(item.GrantsId),
                 ItemCategory.Weapon => GearById.ContainsKey(item.GrantsId),
                 _ => false,
             };
             if (!grantExists) errors.Add($"shop item '{item.Id}': {item.Category} '{item.GrantsId}' does not exist");
-            if (item.Category == ItemCategory.Creature && item.Quantity <= 0) errors.Add($"shop item '{item.Id}': creature quantity must be > 0");
+            if ((item.Category is ItemCategory.Creature or ItemCategory.Livestock) && item.Quantity <= 0)
+                errors.Add($"shop item '{item.Id}': animal quantity must be > 0");
         }
 
         // --- Commands ---

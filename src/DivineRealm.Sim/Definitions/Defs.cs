@@ -30,6 +30,11 @@ public sealed record StageDef
     public required double KnowledgePerCapitaPerSeason { get; init; }
 
     // ---- Requirements to ADVANCE INTO this stage ----
+    /// <summary>Coins the god pays to bless a ready settlement into this stage (ascend command).</summary>
+    public long AscensionCost { get; init; }
+
+    /// <summary>The cost as players read it: "free" or "1,500 coins".</summary>
+    public string AscensionCostText => AscensionCost == 0 ? "free" : $"{AscensionCost:N0} coins";
     public double MinPopulation { get; init; }
     public double MinKnowledge { get; init; }
     public double MinStability { get; init; }
@@ -81,6 +86,31 @@ public sealed record SpeciesDef
     public double DangerPerSeason { get; init; }
 }
 
+/// <summary>
+/// A cultivated (domestic) animal, kept in herds by a settlement. Unlike wildlife,
+/// herds belong to a settlement: they graze the region's plants, give their owners
+/// meat (before anyone needs to hunt), and may give a product such as wool.
+/// </summary>
+public sealed record LivestockDef
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    /// <summary>Biomes where the herd can be kept (the settlement's region).</summary>
+    public required List<Biome> Biomes { get; init; }
+    public CivStage MinStage { get; init; } = CivStage.Barbarian;
+    /// <summary>Herd growth per year when well fed and below capacity.</summary>
+    public required double GrowthRatePerYear { get; init; }
+    /// <summary>Vegetation eaten per head per season (herds compete with wild grazers).</summary>
+    public required double FodderPerSeason { get; init; }
+    /// <summary>Meat the owners take per head per season without shrinking the herd.</summary>
+    public required double MeatPerHeadPerSeason { get; init; }
+    /// <summary>Herd size limit: heads per believer in the owning settlement (herders needed).</summary>
+    public required double HeadsPerPerson { get; init; }
+    /// <summary>Optional product, e.g. "wool", added to the god's inventory.</summary>
+    public string? ProductResourceId { get; init; }
+    public double ProductPerHeadPerYear { get; init; }
+}
+
 /// <summary>A placeable building or plant: passive effects in a radius, and optional timed output.</summary>
 public sealed record BuildingDef
 {
@@ -126,7 +156,8 @@ public enum ItemCategory
 {
     Building,
     Plant,
-    Creature,
+    Creature,  // wild animals, released into a region
+    Livestock, // cultivated animals, given to a settlement
     Training,
     Weapon,
 }
@@ -143,10 +174,10 @@ public sealed record ShopItemDef
     public CivStage MinStage { get; init; } = CivStage.Barbarian;
     /// <summary>
     /// What placing the card creates: a building id (Building/Plant), species id (Creature),
-    /// training id (Training) or gear id (Weapon).
+    /// livestock id (Livestock), training id (Training) or gear id (Weapon).
     /// </summary>
     public required string GrantsId { get; init; }
-    /// <summary>Creatures only: how many animals one card releases.</summary>
+    /// <summary>Creatures and livestock: how many animals one card gives.</summary>
     public double Quantity { get; init; }
 }
 

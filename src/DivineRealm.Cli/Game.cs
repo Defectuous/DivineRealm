@@ -38,6 +38,7 @@ internal sealed class Game
             ["region"] = RegionDetail,
             ["settlements"] = _ => Settlements(),
             ["settlement"] = SettlementDetail,
+            ["ascend"] = Ascend,
             ["army"] = _ => Army(),
             ["shop"] = Shop,
             ["buy"] = Buy,
@@ -139,8 +140,9 @@ internal sealed class Game
             ("status (s)", "Realm overview"),
             ("regions (r)", "List regions; 'region r2' for detail"),
             ("settlements (t)", "List settlements; 'settlement s1' for detail and next-stage needs"),
+            ("ascend <settlement>", "Bless a ready settlement into its next stage (costs coins)"),
             ("army", "Army units and power"),
-            ("shop [category]", "Browse cards: plant, creature, building, training, weapon"),
+            ("shop [category]", "Browse cards: plant, creature, livestock, building, training, weapon"),
             ("buy <item> [qty]", "Buy cards, e.g. 'buy berry_thicket'"),
             ("inventory (i)", "Your cards and resources"),
             ("place <item> <target>", "Place a card: region (r1) / settlement (s1) / unit (u1)"),
@@ -193,7 +195,19 @@ internal sealed class Game
                 Ui.Dim($"  Command \"{_data.CommandsById[c.CommandId].Name}\" on {TargetName(c.TargetId)} until {Realm.FormatTick(c.ExpiresAtTick)}");
         }
 
-        // Point the player at the next goal.
+        // Settlements waiting for the god's blessing come first: they can't advance without it.
+        bool anyReady = false;
+        foreach (Settlement s in _realm.Settlements)
+        {
+            CivStage? ready = ExpansionSystem.NextStage(_realm, s);
+            if (ready is null || ExpansionSystem.MissingRequirements(_realm, _data, s).Count > 0) continue;
+            StageDef stage = _data.Stage(ready.Value);
+            Ui.Line($"\n✦ {s.Name} is ready for the {stage.Name} age. Bless it: ascend {s.Id}  ({stage.AscensionCostText})", ConsoleColor.Magenta);
+            anyReady = true;
+        }
+        if (anyReady) return;
+
+        // Otherwise point the player at the next goal.
         Settlement biggest = _realm.Settlements.MaxBy(s => s.Population)!;
         List<string> missing = ExpansionSystem.MissingRequirements(_realm, _data, biggest);
         CivStage? next = ExpansionSystem.NextStage(_realm, biggest);
@@ -289,11 +303,27 @@ internal sealed class Game
         Ui.Field("Knowledge", $"{s.Knowledge:N0}");
         Ui.Field("Training", s.TrainingId is null ? "none" : _data.TrainingsById[s.TrainingId].Name);
 
+        var herds = _realm.Herds.Where(h => h.SettlementId == s.Id && h.Count >= 1).ToList();
+        if (herds.Count == 0)
+            Ui.Field("Livestock", "none (buy livestock in the shop so believers hunt less)");
+        foreach (Herd h in herds)
+        {
+            LivestockDef def = _data.LivestockById[h.LivestockId];
+            Ui.Field(h == herds[0] ? "Livestock" : "", $"{h.Count:N0} {def.Name} (room for {s.Population * def.HeadsPerPerson:N0})");
+        }
+
         CivStage? next = ExpansionSystem.NextStage(_realm, s);
         List<string> missing = ExpansionSystem.MissingRequirements(_realm, _data, s);
         if (next is null) Ui.Dim($"\n{missing.FirstOrDefault()}");
-        else if (missing.Count == 0) Ui.Good($"\nReady to become {_data.Stage(next.Value).Name}!");
-        else Ui.Info($"\nTo become {_data.Stage(next.Value).Name}: {string.Join("; ", missing)}");
+        else if (missing.Count == 0)
+            Ui.Line($"\n✦ Ready for the {_data.Stage(next.Value).Name} age. Bless it: ascend {s.Id}  ({_data.Stage(next.Value).AscensionCostText})", ConsoleColor.Magenta);
+        else Ui.Info($"\nTo become {_data.Stage(next.Value).Name}: {string.Join("; ", missing)}, then your blessing ({_data.Stage(next.Value).AscensionCostText})");
+    }
+
+    private void Ascend(string[] args)
+    {
+        if (args.Length == 0) { Ui.Bad("Usage: ascend <settlement>   e.g. ascend s1"); return; }
+        Report(GodActions.Ascend(_realm, _data, args[0]));
     }
 
     private void Army()
@@ -332,7 +362,7 @@ internal sealed class Game
             // Accept "plant" or "plants", any case.
             string word = args[0].TrimEnd('s');
             if (Enum.TryParse(word, ignoreCase: true, out ItemCategory parsed)) filter = parsed;
-            else { Ui.Bad("Categories: plant, creature, building, training, weapon"); return; }
+            else { Ui.Bad("Categories: plant, creature, livestock, building, training, weapon"); return; }
         }
 
         Ui.Title("Divine Shop");
@@ -505,7 +535,7 @@ internal sealed class Game
 
     private static string TargetKind(ItemCategory category) => category switch
     {
-        ItemCategory.Training => "settlement",
+        ItemCategory.Training or ItemCategory.Livestock => "settlement",
         ItemCategory.Weapon => "army unit",
         _ => "region",
     };

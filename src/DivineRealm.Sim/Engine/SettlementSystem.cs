@@ -38,9 +38,13 @@ public static class SettlementSystem
                        * bal.SeasonFarmFactors[ctx.SeasonIndex]
                        * mods.Multiplier(EffectType.FoodProductionPct) * crowdFactor;
 
+        // Meat comes from the settlement's own herds first; hunters only make up the rest.
+        // A civilization with enough livestock barely touches the wild animals.
+        double herdMeat = TendHerds(ctx, s);
         double meatWanted = need * bal.MeatShareOfDiet * (training?.MeatDemandMultiplier ?? 1);
-        double meat = mods[EffectType.HuntingBan] > 0 ? 0 : Hunt(ctx, region, meatWanted);
-        double produced = crops + meat;
+        double huntWanted = Math.Max(0, meatWanted - herdMeat);
+        double hunted = mods[EffectType.HuntingBan] > 0 ? 0 : Hunt(ctx, region, huntWanted);
+        double produced = crops + herdMeat + hunted;
 
         // ---- Eating ----
         double stock = s.FoodStock + produced - need;
@@ -102,6 +106,31 @@ public static class SettlementSystem
             Recruit(ctx, s, training, mods);
         if (unit is not null && unit.Count > 0)
             SoldierDeaths(ctx, unit);
+    }
+
+    /// <summary>
+    /// Collects meat from the settlement's herds (a sustainable share that doesn't
+    /// shrink them) and adds herd products such as wool to the god's inventory.
+    /// </summary>
+    private static double TendHerds(TickContext ctx, Settlement s)
+    {
+        double meat = 0;
+        foreach (Herd herd in ctx.HerdsIn(s.RegionId))
+        {
+            if (herd.SettlementId != s.Id || herd.Count <= 0) continue;
+            LivestockDef def = ctx.Data.LivestockById[herd.LivestockId];
+            meat += herd.Count * def.MeatPerHeadPerSeason;
+
+            if (def.ProductResourceId is null) continue;
+            herd.ProductProgress += herd.Count * def.ProductPerHeadPerYear / Realm.TicksPerYear;
+            long whole = (long)Math.Floor(herd.ProductProgress);
+            if (whole > 0)
+            {
+                ctx.Realm.Inventory.AddResource(def.ProductResourceId, whole);
+                herd.ProductProgress -= whole;
+            }
+        }
+        return meat;
     }
 
     /// <summary>

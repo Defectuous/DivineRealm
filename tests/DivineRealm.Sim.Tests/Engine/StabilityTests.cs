@@ -60,7 +60,7 @@ public class StabilityTests
     [Theory]
     [InlineData(1UL)]
     [InlineData(7UL)]
-    public void UnattendedBelieversGrowAndAdvance(ulong seed)
+    public void UnattendedBelieversGrowButNeedTheGodToAdvance(ulong seed)
     {
         Realm realm = RealmGenerator.Generate(Data, seed, "Growth", DateTimeOffset.UnixEpoch);
         double startPopulation = realm.TotalPopulation;
@@ -68,7 +68,10 @@ public class StabilityTests
         TickEngine.Advance(realm, Data, 150 * Realm.TicksPerYear);
 
         Assert.True(realm.TotalPopulation > startPopulation * 1.5, $"population only reached {realm.TotalPopulation:N0}");
-        Assert.True(realm.HighestStage >= CivStage.Ancient, $"still {realm.HighestStage} after 150 years");
+        // Every stage change needs the god's blessing ("ascend"), so nobody advances alone,
+        // but the chronicle tells the player a settlement is ready.
+        Assert.Equal(CivStage.Barbarian, realm.HighestStage);
+        Assert.Contains(realm.Chronicle, e => e.Text.Contains("awaits your blessing"));
         Assert.True(realm.Coins > Data.Balance.StartingCoins, "no faith income");
         Assert.All(realm.Settlements, s => Assert.InRange(s.Stability, 0, 1));
     }

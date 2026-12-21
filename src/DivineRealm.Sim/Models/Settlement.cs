@@ -35,4 +35,10 @@ public sealed class Settlement
 
     /// <summary>Fraction of a soldier trained so far (carried between seasons).</summary>
     public double RecruitProgress { get; set; }
+
+    /// <summary>
+    /// True once the chronicle has announced this settlement is ready for its next stage.
+    /// Settlements never advance alone: the god must bless them (the ascend action).
+    /// </summary>
+    public bool AscensionAnnounced { get; set; }
 }

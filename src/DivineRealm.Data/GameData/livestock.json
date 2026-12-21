@@ -1,0 +1,23 @@
+// Cultivated animals, kept in herds by a settlement (place a livestock card on a settlement).
+// Herds graze their region's plants alongside wild grazers, grow up to headsPerPerson x the
+// settlement's population, and feed their owners meat before anyone needs to hunt.
+// meatPerHeadPerSeason is a sustainable harvest: it doesn't shrink the herd.
+// A believer needs 0.25 meat per season (balance.json meatShareOfDiet).
+[
+  { "id": "goat", "name": "Goats", "biomes": ["Grassland", "Mountain", "Desert", "Tundra"],
+    "growthRatePerYear": 0.5, "fodderPerSeason": 0.4, "meatPerHeadPerSeason": 0.25, "headsPerPerson": 1.0 },
+
+  { "id": "sheep", "name": "Sheep", "biomes": ["Grassland", "Mountain", "Tundra", "Coast"], "minStage": "Ancient",
+    "growthRatePerYear": 0.4, "fodderPerSeason": 0.5, "meatPerHeadPerSeason": 0.25, "headsPerPerson": 1.0,
+    "productResourceId": "wool", "productPerHeadPerYear": 0.05 },
+
+  { "id": "chicken", "name": "Chickens", "biomes": ["Grassland", "Forest", "Wetland", "Coast", "Mountain", "Desert"], "minStage": "Ancient",
+    "growthRatePerYear": 3.0, "fodderPerSeason": 0.02, "meatPerHeadPerSeason": 0.03, "headsPerPerson": 4.0,
+    "productResourceId": "eggs", "productPerHeadPerYear": 0.02 },
+
+  { "id": "pig", "name": "Pigs", "biomes": ["Forest", "Grassland", "Wetland"], "minStage": "Ancient",
+    "growthRatePerYear": 0.8, "fodderPerSeason": 0.6, "meatPerHeadPerSeason": 0.5, "headsPerPerson": 0.5 },
+
+  { "id": "cattle", "name": "Cattle", "biomes": ["Grassland", "Coast", "Wetland"], "minStage": "Mortal",
+    "growthRatePerYear": 0.25, "fodderPerSeason": 1.5, "meatPerHeadPerSeason": 1.0, "headsPerPerson": 0.5 },
+]

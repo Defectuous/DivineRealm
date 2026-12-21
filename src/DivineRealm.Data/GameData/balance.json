@@ -49,7 +49,7 @@
   // ---- Economy ----
   "demigodFaithPerDay": 1000,
   "cardSellbackFraction": 0.5,
-  "maxOfflineDays": 30,
+  "maxOfflineDays": 90,
   "speedOptions": [
     { "multiplier": 1, "costPerDay": 0 },
     { "multiplier": 2, "costPerDay": 30 },

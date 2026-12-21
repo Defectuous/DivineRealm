@@ -1,4 +1,4 @@
-﻿// BalanceRunner: simulates a realm for many years and writes one CSV row per year,
+// BalanceRunner: simulates a realm for many years and writes one CSV row per year,
 // so balance can be charted in a spreadsheet.
 //
 // Usage:
@@ -33,7 +33,7 @@ IStrategy strategy = Strategies.Create(strategyName);
 var csv = new StringBuilder();
 List<string> speciesIds = data.Species.Select(s => s.Id).ToList();
 csv.AppendLine(string.Join(",",
-    new[] { "year", "coins", "faith_per_day", "population", "settlements", "highest_stage", "soldiers", "army_power", "vegetation_pct", "food_stock", "knowledge" }
+    new[] { "year", "coins", "faith_per_day", "population", "settlements", "highest_stage", "soldiers", "army_power", "vegetation_pct", "food_stock", "knowledge", "livestock" }
     .Concat(speciesIds)));
 
 Console.WriteLine($"Seed {seed}, strategy '{strategyName}', {realm.Regions.Count} regions, {realm.AreaKm2:N0} km², talent {realm.Talent.TalentId} ({realm.Talent.Grade})");
@@ -57,6 +57,7 @@ for (int year = 1; year <= years; year++)
         F(100 * realm.Regions.Sum(r => r.Vegetation) / vegCapacity),
         realm.Settlements.Sum(s => s.FoodStock).ToString(),
         F(realm.Settlements.Sum(s => s.Knowledge)),
+        F(realm.Herds.Sum(h => h.Count)),
     };
     foreach (string id in speciesIds)
         row.Add(F(realm.Species.Where(p => p.SpeciesId == id).Sum(p => p.Count)));
@@ -112,11 +113,21 @@ sealed class ScriptedStrategy : IStrategy
 {
     // Buildings to have in every region with believers, in priority order.
     private static readonly string[] PerRegion =
-        ["berry_thicket", "shrine", "granary", "healer_hut", "school", "wheat_field", "temple", "library"];
+    [
+        "berry_thicket", "shrine", "granary", "healer_hut", "school", "wheat_field", "temple", "library",
+        "orchard", "aqueduct", "observatory", "grand_cathedral", "university", "celestial_spire", "world_tree",
+    ];
+
+    // Livestock cards, best first; the first one a settlement can keep is used.
+    private static readonly string[] LivestockCards = ["cattle_herd", "pig_sty", "sheep_flock", "goat_herd"];
 
     public void Act(Realm realm, GameData data)
     {
-        // 1. Sell everything buildings produced.
+        // 0. Bless every settlement that is ready to advance.
+        foreach (Settlement s in realm.Settlements.ToList())
+            GodActions.Ascend(realm, data, s.Id);
+
+        // 1. Sell everything buildings and herds produced.
         foreach ((string id, long amount) in realm.Inventory.Resources.ToList())
             GodActions.Sell(realm, data, id, amount);
 
@@ -128,6 +139,19 @@ sealed class ScriptedStrategy : IStrategy
                 string buildingId = data.ShopItemsById[itemId].GrantsId;
                 if (!realm.Buildings.Any(b => b.RegionId == regionId && b.BuildingId == buildingId))
                     BuyAndPlace(realm, data, itemId, regionId);
+            }
+
+        // 2b. Keep each settlement's herds at least half full, so believers hunt less.
+        foreach (Settlement s in realm.Settlements.ToList())
+            foreach (string card in LivestockCards)
+            {
+                LivestockDef def = data.LivestockById[data.ShopItemsById[card].GrantsId];
+                Biome biome = realm.FindRegion(s.RegionId)!.Biome;
+                if (!def.Biomes.Contains(biome) || s.Stage < def.MinStage) continue;
+                double herd = realm.Herds.Where(h => h.SettlementId == s.Id && h.LivestockId == def.Id).Sum(h => h.Count);
+                if (herd < s.Population * def.HeadsPerPerson * 0.5)
+                    BuyAndPlace(realm, data, card, s.Id);
+                break;
             }
 
         // 3. One Moon Pool, for the dew.

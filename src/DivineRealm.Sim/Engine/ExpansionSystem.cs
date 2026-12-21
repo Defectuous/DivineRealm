@@ -16,7 +16,7 @@ public static class ExpansionSystem
 
         foreach (Settlement s in ctx.Realm.Settlements.ToList())
         {
-            TryAdvanceStage(ctx, s);
+            AnnounceReadiness(ctx, s);
             CivilConflict(ctx, s);
             NaturalFounding(ctx, s);
         }
@@ -27,6 +27,7 @@ public static class ExpansionSystem
         foreach (Settlement s in ctx.Realm.Settlements.Where(s => s.Population < 1).ToList())
         {
             ctx.Realm.Settlements.Remove(s);
+            ctx.Realm.Herds.RemoveAll(h => h.SettlementId == s.Id); // untended animals scatter
             foreach (ArmyUnit unit in ctx.Realm.Army.Where(u => u.HomeSettlementId == s.Id))
                 unit.HomeSettlementId = null;
             ctx.Log($"{s.Name} has been abandoned.");
@@ -64,13 +65,27 @@ public static class ExpansionSystem
         return missing;
     }
 
-    private static void TryAdvanceStage(TickContext ctx, Settlement s)
+    /// <summary>
+    /// Settlements never change stage on their own: when one meets every requirement,
+    /// the chronicle announces it (once) and it waits for the god's blessing.
+    /// </summary>
+    private static void AnnounceReadiness(TickContext ctx, Settlement s)
     {
+        if (s.AscensionAnnounced) return;
         CivStage? next = NextStage(ctx.Realm, s);
         if (next is null || MissingRequirements(ctx.Realm, ctx.Data, s).Count > 0) return;
 
-        s.Stage = next.Value;
-        ctx.Log($"{s.Name} has entered the {ctx.Data.Stage(s.Stage).Name} age!");
+        s.AscensionAnnounced = true;
+        StageDef stage = ctx.Data.Stage(next.Value);
+        ctx.Log($"{s.Name} is ready to enter the {stage.Name} age and awaits your blessing (ascend {s.Id}, {stage.AscensionCostText}).");
+    }
+
+    /// <summary>Moves a settlement into its next stage. Called by the god's ascend action.</summary>
+    public static void Advance(TickContext ctx, Settlement s, CivStage next)
+    {
+        s.Stage = next;
+        s.AscensionAnnounced = false;
+        ctx.Log($"By your blessing, {s.Name} has entered the {ctx.Data.Stage(next).Name} age!");
     }
 
     private static void CivilConflict(TickContext ctx, Settlement s)
@@ -151,6 +166,15 @@ public static class ExpansionSystem
         source.Population -= movers;
         source.FoodStock -= food;
         ctx.Realm.Settlements.Add(settlement);
+
+        // Settlers drive part of each herd along, if the animals can live in the new land.
+        foreach (Herd herd in ctx.Realm.Herds.Where(h => h.SettlementId == source.Id).ToList())
+        {
+            if (!ctx.Data.LivestockById[herd.LivestockId].Biomes.Contains(target.Biome)) continue;
+            double moved = herd.Count * share;
+            herd.Count -= moved;
+            ctx.Realm.Herds.Add(new Herd { LivestockId = herd.LivestockId, SettlementId = settlement.Id, Count = moved });
+        }
         return settlement;
     }
 }

@@ -51,4 +51,31 @@
 
   { "id": "library", "name": "Library", "radius": 1,
     "effects": [ { "type": "KnowledgePct", "amount": 100 } ] },
+
+  // ---- Late game (Tier 1+) ----
+  { "id": "orchard", "name": "Orchard", "radius": 0,
+    "effects": [ { "type": "FoodProductionPct", "amount": 40 }, { "type": "VegetationCapacityPct", "amount": 10 } ] },
+
+  { "id": "aqueduct", "name": "Aqueduct", "radius": 1,
+    "effects": [ { "type": "DiseaseResistancePct", "amount": 50 }, { "type": "BirthRatePct", "amount": 10 } ] },
+
+  { "id": "observatory", "name": "Observatory", "radius": 0,
+    "effects": [ { "type": "KnowledgePct", "amount": 150 } ] },
+
+  { "id": "grand_cathedral", "name": "Grand Cathedral", "radius": 2,
+    "effects": [ { "type": "FaithPct", "amount": 40 }, { "type": "StabilityPerSeason", "amount": 0.01 } ] },
+
+  { "id": "fortress", "name": "Fortress", "radius": 0,
+    "effects": [ { "type": "DefensePct", "amount": 150 } ] },
+
+  { "id": "university", "name": "University", "radius": 1,
+    "effects": [ { "type": "KnowledgePct", "amount": 300 } ] },
+
+  { "id": "celestial_spire", "name": "Celestial Spire", "radius": 2,
+    "effects": [ { "type": "FaithPct", "amount": 60 }, { "type": "StabilityPerSeason", "amount": 0.02 } ],
+    "outputResourceId": "starlight", "outputAmount": 1, "outputIntervalYears": 20 },
+
+  { "id": "world_tree", "name": "World Tree", "radius": 2,
+    "effects": [ { "type": "FoodProductionPct", "amount": 60 }, { "type": "VegetationCapacityPct", "amount": 50 },
+                 { "type": "VegetationRegrowthPct", "amount": 50 } ] },
 ]

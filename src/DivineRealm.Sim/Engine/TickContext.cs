@@ -42,11 +42,27 @@ public sealed class TickContext
         foreach (SpeciesPopulation pop in realm.Species)
             if (_speciesByRegion.TryGetValue(pop.RegionId, out var list))
                 list.Add(pop);
+
+        // Herds live where their settlement lives.
+        _settlements = realm.Settlements.ToDictionary(s => s.Id);
+        _herdsByRegion = realm.Regions.ToDictionary(r => r.Id, _ => new List<Herd>());
+        foreach (Herd herd in realm.Herds)
+            if (_settlements.TryGetValue(herd.SettlementId, out Settlement? owner))
+                _herdsByRegion[owner.RegionId].Add(herd);
     }
+
+    private readonly Dictionary<string, Settlement> _settlements;
+    private readonly Dictionary<string, List<Herd>> _herdsByRegion;
 
     public Region Region(string id) => _regions[id];
 
     public IReadOnlyList<SpeciesPopulation> SpeciesIn(string regionId) => _speciesByRegion[regionId];
+
+    /// <summary>Livestock herds kept by settlements in this region.</summary>
+    public IReadOnlyList<Herd> HerdsIn(string regionId) => _herdsByRegion[regionId];
+
+    /// <summary>The settlement with this id, or null if it no longer exists.</summary>
+    public Settlement? Settlement(string id) => _settlements.GetValueOrDefault(id);
 
     /// <summary>Writes a line to the realm's chronicle.</summary>
     public void Log(string text)
