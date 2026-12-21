@@ -37,9 +37,9 @@ public static class ExpansionSystem
     /// <summary>The stage a settlement would advance into next, or null if none.</summary>
     public static CivStage? NextStage(Realm realm, Settlement s) => s.Stage switch
     {
-        < CivStage.Tier5 => s.Stage + 1,   // enums support + like ints
-        CivStage.Tier5 => realm.ChosenRoad, // null until the god chooses a road
-        _ => null,                          // already on a Growth Road
+        < CivStage.Tier10 => s.Stage + 1,   // enums support + like ints
+        CivStage.Tier10 => realm.ChosenRoad, // null until the god chooses a road
+        _ => null,                           // already on a Growth Road
     };
 
     /// <summary>Lists which requirements for the next stage are still unmet (empty = ready).</summary>
@@ -49,7 +49,7 @@ public static class ExpansionSystem
         CivStage? next = NextStage(realm, s);
         if (next is null)
         {
-            missing.Add(s.Stage == CivStage.Tier5 ? "the god must choose a Growth Road" : "final stage reached");
+            missing.Add(s.Stage == CivStage.Tier10 ? "the god must choose a Growth Road" : "final stage reached");
             return missing;
         }
 

@@ -191,8 +191,8 @@ public static class GodActions
 
         CivStage? next = ExpansionSystem.NextStage(realm, s);
         if (next is null)
-            return ActionResult.Fail(s.Stage == CivStage.Tier5
-                ? $"{s.Name} is at Tier 5. Choose a Growth Road first (see 'commands')."
+            return ActionResult.Fail(s.Stage == CivStage.Tier10
+                ? $"{s.Name} is at Tier 10. Choose a Growth Road first (see 'commands')."
                 : $"{s.Name} has reached the final stage.");
 
         StageDef stage = data.Stage(next.Value);
@@ -304,7 +304,7 @@ public static class GodActions
         if (realm.ChosenRoad is not null)
             return ActionResult.Fail($"Your believers already walk the {data.Stage(realm.ChosenRoad.Value).Name}.");
         realm.ChosenRoad = cmd.Road;
-        return ActionResult.Ok($"Tier 5 settlements will now advance into the {data.Stage(cmd.Road!.Value).Name}.");
+        return ActionResult.Ok($"Tier 10 settlements will now advance into the {data.Stage(cmd.Road!.Value).Name}.");
     }
 
     // ---------------------------------------------------------------- Time and army

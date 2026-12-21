@@ -71,7 +71,7 @@ public sealed class Realm
     /// <summary>Fraction of a coin earned but not yet paid out (coins are whole numbers).</summary>
     public double CoinFraction { get; set; }
 
-    /// <summary>The Growth Road Tier 5 settlements will advance into, once the god chooses one.</summary>
+    /// <summary>The Growth Road Tier 10 settlements will advance into, once the god chooses one.</summary>
     public CivStage? ChosenRoad { get; set; }
 
     /// <summary>When the god first reached Demigod status (faith ≥ 1,000 coins/day), or null.</summary>

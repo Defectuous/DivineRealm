@@ -78,4 +78,23 @@
   { "id": "world_tree", "name": "World Tree", "radius": 2,
     "effects": [ { "type": "FoodProductionPct", "amount": 60 }, { "type": "VegetationCapacityPct", "amount": 50 },
                  { "type": "VegetationRegrowthPct", "amount": 50 } ] },
+
+  // ---- Ascended ages (Tier 6-10) ----
+  { "id": "sky_gardens", "name": "Sky Gardens", "radius": 2,
+    "effects": [ { "type": "FoodProductionPct", "amount": 80 }, { "type": "BirthRatePct", "amount": 10 },
+                 { "type": "VegetationCapacityPct", "amount": 25 } ] },
+
+  { "id": "hall_of_ancestors", "name": "Hall of Ancestors", "radius": 2,
+    "effects": [ { "type": "FaithPct", "amount": 80 }, { "type": "StabilityPerSeason", "amount": 0.02 } ] },
+
+  { "id": "grand_archive", "name": "Grand Archive", "radius": 2,
+    "effects": [ { "type": "KnowledgePct", "amount": 500 } ] },
+
+  { "id": "aegis_bastion", "name": "Aegis Bastion", "radius": 1,
+    "effects": [ { "type": "DefensePct", "amount": 300 }, { "type": "RecruitRatePct", "amount": 50 } ] },
+
+  { "id": "divine_throne", "name": "Divine Throne", "radius": 3,
+    "effects": [ { "type": "FaithPct", "amount": 150 }, { "type": "StabilityPerSeason", "amount": 0.03 },
+                 { "type": "DiseaseResistancePct", "amount": 50 } ],
+    "outputResourceId": "starlight", "outputAmount": 1, "outputIntervalYears": 10 },
 ]

@@ -375,7 +375,7 @@ internal sealed class Game
                 bool affordable = _realm.Coins >= item.Price;
                 ConsoleColor color = locked ? ConsoleColor.DarkGray : affordable ? ConsoleColor.White : ConsoleColor.DarkYellow;
                 string lockText = locked ? $" [needs {_data.Stage(item.MinStage).Name}]" : "";
-                Ui.Line($"    {item.Id,-18} {item.Price,7:N0}  {item.Description}{lockText}", color);
+                Ui.Line($"    {item.Id,-18} {item.Price,13:N0}  {item.Description}{lockText}", color);
             }
         }
         Ui.Dim("\nBuy with 'buy <id> [qty]'. Grey = locked, yellow = can't afford yet.");

@@ -203,7 +203,7 @@ public enum CommandAction
 {
     Modifier,      // applies Effects to the target's region for DurationYears
     FoundCity,     // believers settle the target region from a neighbouring settlement
-    ChooseRoad,    // picks the Growth Road (Road) that Tier 5 settlements advance into
+    ChooseRoad,    // picks the Growth Road (Road) that Tier 10 settlements advance into
 }
 
 public sealed record CommandDef

@@ -382,4 +382,32 @@ public class GodActionsTests
         Assert.True(h.Population + h.FoodStock > p.Population + p.FoodStock,
             $"herding pop {h.Population:N0} food {h.FoodStock:N0} vs plain pop {p.Population:N0} food {p.FoodStock:N0}");
     }
+
+    [Fact]
+    public void BlessingCostsDoubleEveryTier()
+    {
+        // Tier 1 = 15,000, then x2 per tier up to Tier 10, and x2 again for a Growth Road.
+        long expected = 15_000;
+        for (CivStage stage = CivStage.Tier1; stage <= CivStage.Tier10; stage++) // enums count like ints
+        {
+            Assert.Equal(expected, Data.Stage(stage).AscensionCost);
+            expected *= 2;
+        }
+        Assert.Equal(expected, Data.Stage(CivStage.Cultivation).AscensionCost);
+    }
+
+    [Fact]
+    public void Tier10NeedsAGrowthRoadBeforeAscending()
+    {
+        Realm realm = NewRealm();
+        Settlement s = realm.Settlements[0];
+        s.Stage = CivStage.Tier10;
+        realm.Coins = 100_000_000;
+
+        Assert.Null(ExpansionSystem.NextStage(realm, s));
+        Assert.False(GodActions.Ascend(realm, Data, s.Id).Success);
+
+        realm.ChosenRoad = CivStage.Martial;
+        Assert.Equal(CivStage.Martial, ExpansionSystem.NextStage(realm, s));
+    }
 }

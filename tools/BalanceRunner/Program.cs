@@ -116,6 +116,7 @@ sealed class ScriptedStrategy : IStrategy
     [
         "berry_thicket", "shrine", "granary", "healer_hut", "school", "wheat_field", "temple", "library",
         "orchard", "aqueduct", "observatory", "grand_cathedral", "university", "celestial_spire", "world_tree",
+        "sky_gardens", "hall_of_ancestors", "grand_archive", "divine_throne",
     ];
 
     // Livestock cards, best first; the first one a settlement can keep is used.

@@ -12,7 +12,7 @@
     "huntable": true, "meatPerHead": 1.5 },
 
   { "id": "bison", "name": "Bison", "diet": "Grazer", "biomes": ["Grassland", "Tundra"],
-    "startDensityPerKm2": 0.3, "birthRatePerYear": 0.35, "deathRatePerYear": 0.1, "foodPerSeason": 1.2,
+    "startDensityPerKm2": 0.3, "birthRatePerYear": 0.35, "deathRatePerYear": 0.1, "foodPerSeason": 2.0,
     "huntable": true, "meatPerHead": 150 },
 
   { "id": "gazelle", "name": "Gazelle", "diet": "Grazer", "biomes": ["Desert", "Grassland"],

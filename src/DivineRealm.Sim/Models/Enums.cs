@@ -28,7 +28,7 @@ public enum Biome
 
 /// <summary>
 /// A settlement's civilization stage. Faith per person rises steeply with each stage.
-/// The last three are the mutually exclusive Growth Road paths after Tier 5.
+/// The last three are the mutually exclusive Growth Road paths after Tier 10.
 /// </summary>
 public enum CivStage
 {
@@ -40,6 +40,11 @@ public enum CivStage
     Tier3,
     Tier4,
     Tier5,
+    Tier6,
+    Tier7,
+    Tier8,
+    Tier9,
+    Tier10,
     Cultivation,
     Martial,
     Machine,

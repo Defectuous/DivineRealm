@@ -28,9 +28,9 @@
     "description": "Believers from a neighbouring settlement settle this region." },
 
   { "id": "road_cultivation", "name": "Walk the Cultivation Road", "cost": 50000, "target": "None", "action": "ChooseRoad",
-    "road": "Cultivation", "minStage": "Tier5", "description": "Tier 5 settlements advance into Cultivation." },
+    "road": "Cultivation", "minStage": "Tier10", "description": "Tier 10 settlements advance into Cultivation." },
   { "id": "road_martial", "name": "Walk the Martial Road", "cost": 50000, "target": "None", "action": "ChooseRoad",
-    "road": "Martial", "minStage": "Tier5", "description": "Tier 5 settlements advance into Martial." },
+    "road": "Martial", "minStage": "Tier10", "description": "Tier 10 settlements advance into Martial." },
   { "id": "road_machine", "name": "Walk the Machine Road", "cost": 50000, "target": "None", "action": "ChooseRoad",
-    "road": "Machine", "minStage": "Tier5", "description": "Tier 5 settlements advance into Machine." },
+    "road": "Machine", "minStage": "Tier10", "description": "Tier 10 settlements advance into Machine." },
 ]

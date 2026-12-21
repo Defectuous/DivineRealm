@@ -104,4 +104,16 @@
     "description": "+60% food and a far richer land within 2 regions." },
   { "id": "divine_relics", "name": "Divine Relics", "category": "Weapon", "price": 100000000, "grantsId": "divine_relics", "minStage": "Tier5",
     "description": "x7.0 unit power." },
+
+  // ---- Ascended ages: each tier's wonder costs double the one before ----
+  { "id": "sky_gardens", "name": "Sky Gardens", "category": "Plant", "price": 200000000, "grantsId": "sky_gardens", "minStage": "Tier6",
+    "description": "+80% food, +10% births and richer land within 2 regions." },
+  { "id": "hall_of_ancestors", "name": "Hall of Ancestors", "category": "Building", "price": 400000000, "grantsId": "hall_of_ancestors", "minStage": "Tier7",
+    "description": "+80% faith and stability within 2 regions." },
+  { "id": "grand_archive", "name": "Grand Archive", "category": "Building", "price": 800000000, "grantsId": "grand_archive", "minStage": "Tier8",
+    "description": "+500% knowledge within 2 regions." },
+  { "id": "aegis_bastion", "name": "Aegis Bastion", "category": "Building", "price": 1600000000, "grantsId": "aegis_bastion", "minStage": "Tier9",
+    "description": "+300% defense and +50% recruiting in its region and neighbours." },
+  { "id": "divine_throne", "name": "Divine Throne", "category": "Building", "price": 3200000000, "grantsId": "divine_throne", "minStage": "Tier10",
+    "description": "+150% faith, stability and health within 3 regions; bottled starlight every 10 years." },
 ]

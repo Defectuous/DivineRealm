@@ -60,7 +60,7 @@ log                         what happened
 ### Tips
 
 - Faith depends on population, stage **and stability**: unhappy believers pray half-heartedly.
-- **Believers never advance on their own.** When a settlement meets a stage's requirements the chronicle says it `awaits your blessing`; then `ascend` it. The first blessing (Ancient) is free; later ones cost more each age.
+- **Believers never advance on their own.** When a settlement meets a stage's requirements the chronicle says it `awaits your blessing`; then `ascend` it. The first blessing (Ancient) is free and Mortal costs 1,500; from Tier 1 (15,000) the price doubles every tier, up to 7.68M for Tier 10 and 15.36M for a Growth Road.
 - Reaching **Ancient** multiplies faith per believer by 100. Check `settlement s1` to see what's missing.
 - **Mortal** needs two settlements. `command found_city <region>` sends settlers to a neighbouring region.
 - Believers hunt for meat. A huge civilization can hunt species to extinction; `command ban_hunting <region>` protects them.
@@ -74,7 +74,7 @@ log                         what happened
 | System | Summary |
 |---|---|
 | **Realm** | 100k–1M km², split into a graph of regions. Each region has a biome and climate with seasons. Each realm has a talent graded F–S and possibly a rare hidden talent. |
-| **Believers** | Tracked as settlement populations, not individuals. Settlements advance through civilization stages: Barbarian → Ancient → Mortal → Tier 1–5 → a Growth Road (Cultivation / Martial / Machine). |
+| **Believers** | Tracked as settlement populations, not individuals. Settlements advance through civilization stages: Barbarian → Ancient → Mortal → Tier 1–10 → a Growth Road (Cultivation / Martial / Machine). |
 | **Faith economy** | Coins per day = Σ (population × faith per person at that stage). Each stage brings a big jump in faith. Demigod status unlocks at 1,000 coins/day. |
 | **Ecosystem** | Wild species (deer, bison, elk, boar, goats, fish, wolves, bears, lynx, crocodiles, ...) with predator/prey/grazing dynamics, carrying capacity, overgrazing and extinction. |
 | **Livestock** | Cultivated herds owned by settlements. They supply meat (less hunting needed) and products, and compete with wild grazers for plants. |
@@ -187,6 +187,7 @@ Effects from talents, buildings in range and divine commands are added up per re
   - [x] Economy and ecosystem stability tests
   - [x] BalanceRunner: a 1,000-year simulation with CSV export
   - [x] Balance pass: blessings required for every stage, livestock, more wildlife, Tier 1+ buildings, gear and training, 90-day offline cap
+  - [x] Tiers 6–10, blessing costs doubling per tier, a wonder for each new tier
 - [ ] **Phase 2: Godot single-player client.** Map view, status panels, shop, time controls.
 - [ ] **Phase 3: Server.** Accounts, persistent realms, offline catch-up.
 - [ ] **Phase 4: Marketplace and direct trading**
