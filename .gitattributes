@@ -1,0 +1,4 @@
+# Store and check out text files with LF line endings on every OS.
+# (Visual Studio solution files keep CRLF, which VS expects.)
+* text=auto eol=lf
+*.sln text eol=crlf

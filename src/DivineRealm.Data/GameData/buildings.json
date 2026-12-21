@@ -1,0 +1,54 @@
+// Buildings and plants that can be placed in a region.
+// radius: 0 = own region only, 1 = also neighbouring regions.
+// Effects of the same type stack across buildings.
+[
+  // ---- Plants ----
+  { "id": "berry_thicket", "name": "Berry Thicket", "radius": 0,
+    "effects": [ { "type": "FoodProductionPct", "amount": 8 }, { "type": "VegetationCapacityPct", "amount": 3 } ] },
+
+  { "id": "oak_grove", "name": "Oak Grove", "radius": 0,
+    "effects": [ { "type": "VegetationCapacityPct", "amount": 10 }, { "type": "VegetationRegrowthPct", "amount": 10 },
+                 { "type": "StabilityPerSeason", "amount": 0.002 } ] },
+
+  { "id": "wheat_field", "name": "Wheat Field", "radius": 0,
+    "effects": [ { "type": "FoodProductionPct", "amount": 25 } ] },
+
+  { "id": "sacred_tree", "name": "Sacred Tree", "radius": 1,
+    "effects": [ { "type": "FaithPct", "amount": 10 }, { "type": "VegetationRegrowthPct", "amount": 20 } ] },
+
+  // ---- Buildings ----
+  { "id": "shrine", "name": "Shrine", "radius": 1,
+    "effects": [ { "type": "FaithPct", "amount": 10 }, { "type": "StabilityPerSeason", "amount": 0.005 } ] },
+
+  { "id": "granary", "name": "Granary", "radius": 0,
+    "effects": [ { "type": "SpoilageReductionPct", "amount": 50 } ] },
+
+  { "id": "healer_hut", "name": "Healer's Hut", "radius": 1,
+    "effects": [ { "type": "DiseaseResistancePct", "amount": 30 } ] },
+
+  { "id": "palisade", "name": "Palisade", "radius": 0,
+    "effects": [ { "type": "DefensePct", "amount": 25 } ] },
+
+  { "id": "beehive", "name": "Beehive", "radius": 0,
+    "effects": [ { "type": "FoodProductionPct", "amount": 3 } ],
+    "outputResourceId": "honey", "outputAmount": 2, "outputIntervalYears": 1 },
+
+  { "id": "lumber_camp", "name": "Lumber Camp", "radius": 0,
+    "outputResourceId": "timber", "outputAmount": 10, "outputIntervalYears": 1 },
+
+  { "id": "school", "name": "School", "radius": 0,
+    "effects": [ { "type": "KnowledgePct", "amount": 50 } ] },
+
+  { "id": "moon_pool", "name": "Moon Pool", "radius": 1,
+    "effects": [ { "type": "BirthRatePct", "amount": 10 } ],
+    "outputResourceId": "dew", "outputAmount": 1, "outputIntervalYears": 10 },
+
+  { "id": "stone_walls", "name": "Stone Walls", "radius": 0,
+    "effects": [ { "type": "DefensePct", "amount": 60 } ] },
+
+  { "id": "temple", "name": "Temple", "radius": 1,
+    "effects": [ { "type": "FaithPct", "amount": 25 }, { "type": "StabilityPerSeason", "amount": 0.01 } ] },
+
+  { "id": "library", "name": "Library", "radius": 1,
+    "effects": [ { "type": "KnowledgePct", "amount": 100 } ] },
+]

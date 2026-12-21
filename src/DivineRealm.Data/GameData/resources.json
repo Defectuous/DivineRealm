@@ -1,0 +1,6 @@
+// Resources produced by buildings. They go to the god's inventory and can be sold.
+[
+  { "id": "honey",  "name": "Honey",  "sellPrice": 4 },
+  { "id": "timber", "name": "Timber", "sellPrice": 3 },
+  { "id": "dew",    "name": "Moon Dew", "sellPrice": 600 },
+]

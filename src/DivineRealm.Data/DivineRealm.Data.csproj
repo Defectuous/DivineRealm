@@ -1,13 +1,20 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <ProjectReference Include="..\DivineRealm.Sim\DivineRealm.Sim.csproj" />
-  </ItemGroup>
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DivineRealm.Sim\DivineRealm.Sim.csproj" />
+  </ItemGroup>
+
+  <!-- Copy the game data files next to the built program (bin/.../GameData/).
+       Projects that reference this one (CLI, tests, BalanceRunner) get them too.
+       Edit the files here in src/; a build copies the changes over. -->
+  <ItemGroup>
+    <None Update="GameData\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>

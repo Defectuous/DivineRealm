@@ -1,0 +1,16 @@
+// Random events, rolled each season (chance = chancePerYear / 4).
+// magnitude meaning depends on kind: see EventKind in Defs.cs.
+[
+  { "id": "plague",            "name": "Plague",            "kind": "Plague",      "chancePerYear": 0.06, "magnitude": 0.15,
+    "message": "A plague swept through {settlement}." },
+  { "id": "bountiful_harvest", "name": "Bountiful Harvest", "kind": "Harvest",     "chancePerYear": 0.08, "magnitude": 0.5,
+    "message": "{settlement} reaped a bountiful harvest." },
+  { "id": "drought",           "name": "Drought",           "kind": "Drought",     "chancePerYear": 0.05, "magnitude": 0.3,
+    "message": "Drought withered the plants of {region}." },
+  { "id": "beast_attack",      "name": "Beast Attack",      "kind": "BeastAttack", "chancePerYear": 0.04, "magnitude": 0.03,
+    "message": "Beasts attacked {settlement}." },
+  { "id": "omen",              "name": "Divine Omen",       "kind": "Blessing",    "chancePerYear": 0.05, "magnitude": 0.15,
+    "message": "The people of {settlement} saw a divine omen and rejoiced." },
+  { "id": "fire",              "name": "Fire",              "kind": "Fire",        "chancePerYear": 0.04, "magnitude": 0.4,
+    "message": "Fire destroyed the food stores of {settlement}." },
+]

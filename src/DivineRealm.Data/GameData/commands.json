@@ -1,0 +1,36 @@
+// Divine commands. Modifier commands apply their effects to the target's region for durationYears.
+[
+  { "id": "focus_farming", "name": "Focus on Farming", "cost": 30, "target": "Settlement", "action": "Modifier", "durationYears": 5,
+    "effects": [ { "type": "FoodProductionPct", "amount": 25 }, { "type": "KnowledgePct", "amount": -20 } ],
+    "description": "+25% food, -20% knowledge for 5 years." },
+
+  { "id": "focus_learning", "name": "Focus on Learning", "cost": 40, "target": "Settlement", "action": "Modifier", "durationYears": 5,
+    "effects": [ { "type": "KnowledgePct", "amount": 50 }, { "type": "FoodProductionPct", "amount": -10 } ],
+    "description": "+50% knowledge, -10% food for 5 years." },
+
+  { "id": "focus_training", "name": "Focus on Training", "cost": 40, "target": "Settlement", "action": "Modifier", "durationYears": 5,
+    "effects": [ { "type": "RecruitRatePct", "amount": 100 } ],
+    "description": "Double soldier training for 5 years." },
+
+  { "id": "day_of_prayer", "name": "Day of Prayer", "cost": 20, "target": "Settlement", "action": "Modifier", "durationYears": 1,
+    "effects": [ { "type": "FaithPct", "amount": 30 }, { "type": "FoodProductionPct", "amount": -10 } ],
+    "description": "+30% faith, -10% food for 1 year." },
+
+  { "id": "calm_the_people", "name": "Calm the People", "cost": 50, "target": "Settlement", "action": "Modifier", "durationYears": 2,
+    "effects": [ { "type": "StabilityPerSeason", "amount": 0.05 } ],
+    "description": "Restores stability quickly for 2 years." },
+
+  { "id": "ban_hunting", "name": "Do Not Hunt Here", "cost": 10, "target": "Region", "action": "Modifier", "durationYears": 10,
+    "effects": [ { "type": "HuntingBan", "amount": 1 } ],
+    "description": "Believers won't hunt in this region for 10 years." },
+
+  { "id": "found_city", "name": "Found a New City", "cost": 100, "target": "Region", "action": "FoundCity",
+    "description": "Believers from a neighbouring settlement settle this region." },
+
+  { "id": "road_cultivation", "name": "Walk the Cultivation Road", "cost": 50000, "target": "None", "action": "ChooseRoad",
+    "road": "Cultivation", "minStage": "Tier5", "description": "Tier 5 settlements advance into Cultivation." },
+  { "id": "road_martial", "name": "Walk the Martial Road", "cost": 50000, "target": "None", "action": "ChooseRoad",
+    "road": "Martial", "minStage": "Tier5", "description": "Tier 5 settlements advance into Martial." },
+  { "id": "road_machine", "name": "Walk the Machine Road", "cost": 50000, "target": "None", "action": "ChooseRoad",
+    "road": "Machine", "minStage": "Tier5", "description": "Tier 5 settlements advance into Machine." },
+]

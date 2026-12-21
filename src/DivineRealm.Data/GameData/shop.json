@@ -1,0 +1,67 @@
+// The shop catalog. grantsId points at a building, species, training or gear id.
+// minStage: the realm's most advanced settlement must have reached this stage.
+[
+  // ---- Plants ----
+  { "id": "berry_thicket", "name": "Berry Thicket", "category": "Plant", "price": 15, "grantsId": "berry_thicket",
+    "description": "+8% food in its region." },
+  { "id": "oak_grove", "name": "Oak Grove", "category": "Plant", "price": 40, "grantsId": "oak_grove",
+    "description": "More and faster-growing vegetation; slightly calms the people." },
+  { "id": "wheat_field", "name": "Wheat Field", "category": "Plant", "price": 250, "grantsId": "wheat_field", "minStage": "Ancient",
+    "description": "+25% food in its region." },
+  { "id": "sacred_tree", "name": "Sacred Tree", "category": "Plant", "price": 2500, "grantsId": "sacred_tree", "minStage": "Mortal",
+    "description": "+10% faith and faster regrowth in its region and neighbours." },
+
+  // ---- Creatures ----
+  { "id": "rabbit_warren", "name": "Rabbit Warren", "category": "Creature", "price": 10, "grantsId": "rabbit", "quantity": 300,
+    "description": "Releases 300 rabbits." },
+  { "id": "deer_herd", "name": "Deer Herd", "category": "Creature", "price": 25, "grantsId": "deer", "quantity": 100,
+    "description": "Releases 100 deer." },
+  { "id": "boar_sounder", "name": "Boar Sounder", "category": "Creature", "price": 30, "grantsId": "boar", "quantity": 60,
+    "description": "Releases 60 boar." },
+  { "id": "goat_flock", "name": "Goat Flock", "category": "Creature", "price": 25, "grantsId": "mountain_goat", "quantity": 80,
+    "description": "Releases 80 mountain goats." },
+  { "id": "fish_shoal", "name": "Fish Shoal", "category": "Creature", "price": 10, "grantsId": "fish", "quantity": 1000,
+    "description": "Releases 1,000 fish." },
+  { "id": "wolf_pack", "name": "Wolf Pack", "category": "Creature", "price": 40, "grantsId": "wolf", "quantity": 8,
+    "description": "Releases 8 wolves. They keep grazers in check, but hunt people too." },
+
+  // ---- Buildings ----
+  { "id": "beehive", "name": "Beehive", "category": "Building", "price": 30, "grantsId": "beehive",
+    "description": "2 honey per year, +3% food." },
+  { "id": "lumber_camp", "name": "Lumber Camp", "category": "Building", "price": 45, "grantsId": "lumber_camp",
+    "description": "10 timber per year." },
+  { "id": "granary", "name": "Granary", "category": "Building", "price": 50, "grantsId": "granary",
+    "description": "Halves food spoilage in its region." },
+  { "id": "shrine", "name": "Shrine", "category": "Building", "price": 60, "grantsId": "shrine",
+    "description": "+10% faith and stability in its region and neighbours." },
+  { "id": "palisade", "name": "Palisade", "category": "Building", "price": 70, "grantsId": "palisade",
+    "description": "+25% defense in its region." },
+  { "id": "healer_hut", "name": "Healer's Hut", "category": "Building", "price": 90, "grantsId": "healer_hut",
+    "description": "+30% disease resistance in its region and neighbours." },
+  { "id": "school", "name": "School", "category": "Building", "price": 400, "grantsId": "school", "minStage": "Ancient",
+    "description": "+50% knowledge in its region." },
+  { "id": "stone_walls", "name": "Stone Walls", "category": "Building", "price": 600, "grantsId": "stone_walls", "minStage": "Ancient",
+    "description": "+60% defense in its region." },
+  { "id": "moon_pool", "name": "Moon Pool", "category": "Building", "price": 800, "grantsId": "moon_pool", "minStage": "Ancient",
+    "description": "1 dew every 10 years; +10% births nearby." },
+  { "id": "temple", "name": "Temple", "category": "Building", "price": 3000, "grantsId": "temple", "minStage": "Mortal",
+    "description": "+25% faith and stability in its region and neighbours." },
+  { "id": "library", "name": "Library", "category": "Building", "price": 4000, "grantsId": "library", "minStage": "Mortal",
+    "description": "+100% knowledge in its region and neighbours." },
+
+  // ---- Training (place on a settlement) ----
+  { "id": "hunting_drills", "name": "Hunting Drills", "category": "Training", "price": 50, "grantsId": "hunting_drills",
+    "description": "Trains tier 1 soldiers. Trainees eat 1.5x the meat." },
+  { "id": "warrior_training", "name": "Warrior Training", "category": "Training", "price": 700, "grantsId": "warrior_training", "minStage": "Ancient",
+    "description": "Trains tier 2 soldiers. Trainees eat 2x the meat." },
+  { "id": "legion_drill", "name": "Legion Drill", "category": "Training", "price": 3000, "grantsId": "legion_drill", "minStage": "Mortal",
+    "description": "Trains tier 3 soldiers. Trainees eat 2.5x the meat." },
+
+  // ---- Weapons (place on an army unit) ----
+  { "id": "stone_spears", "name": "Stone Spears", "category": "Weapon", "price": 30, "grantsId": "stone_spears",
+    "description": "x1.2 unit power." },
+  { "id": "bronze_spears", "name": "Bronze Spears", "category": "Weapon", "price": 500, "grantsId": "bronze_spears", "minStage": "Ancient",
+    "description": "x1.6 unit power." },
+  { "id": "iron_swords", "name": "Iron Swords", "category": "Weapon", "price": 2500, "grantsId": "iron_swords", "minStage": "Mortal",
+    "description": "x2.2 unit power." },
+]

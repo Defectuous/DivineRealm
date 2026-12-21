@@ -1,0 +1,65 @@
+// Global tuning numbers. Comments and trailing commas are allowed in these files.
+// Season lists are [Spring, Summer, Autumn, Winter]. Talent lists are [F, E, D, C, B, A, S].
+{
+  // ---- Realm generation ----
+  "startingCoins": 150,
+  "realmAreaMinKm2": 100000,
+  "realmAreaMaxKm2": 1000000,
+  "regionCountMin": 6,
+  "regionCountMax": 10,
+  "startingPopulationMin": 120,
+  "startingPopulationMax": 180,
+  "hiddenTalentChance": 0.05,
+  "talentGradeWeights": [30, 25, 18, 12, 8, 5, 2],
+  "talentGradeBonusPct": [2, 4, 6, 8, 10, 15, 25],
+
+  // ---- Ecosystem ----
+  "vegetationRegrowthPerSeason": 0.5,
+  "seasonRegrowthFactors": [1.3, 1.0, 0.6, 0.0],
+  "seasonBirthFactors": [2.5, 1.0, 0.5, 0.0],
+  "vegetationSeedBank": 0.02,
+  "maxPredationFraction": 0.2,
+  "animalStarvationPerSeason": 0.25,
+  "extinctionThreshold": 2,
+
+  // ---- Believers ----
+  "foodPerPersonPerSeason": 1.0,
+  "meatShareOfDiet": 0.25,
+  "seasonFarmFactors": [1.0, 1.3, 1.5, 0.2],
+  "foodSpoilagePerSeason": 0.08,
+  "maxHuntFraction": 0.1,
+  "famineDeathRate": 0.3,
+  "famineStabilityLoss": 0.3,
+  "diseaseCrowdingThreshold": 0.85,
+  "diseaseRatePerCrowding": 0.05,
+  "stabilityRecoveryRate": 0.15,
+  "crowdingStabilityPenalty": 0.8,
+
+  // ---- Settlements spreading ----
+  "foundingCrowding": 0.7,
+  "foundingChancePerSeason": 0.03,
+  "minPopulationToFound": 300,
+  "foundingPopulationShare": 0.25,
+  "civilConflictStability": 0.25,
+  "civilConflictChancePerSeason": 0.1,
+  "civilConflictDeathRate": 0.05,
+
+  // ---- Economy ----
+  "demigodFaithPerDay": 1000,
+  "cardSellbackFraction": 0.5,
+  "maxOfflineDays": 30,
+  "speedOptions": [
+    { "multiplier": 1, "costPerDay": 0 },
+    { "multiplier": 2, "costPerDay": 30 },
+    { "multiplier": 5, "costPerDay": 150 },
+    { "multiplier": 10, "costPerDay": 400 },
+    { "multiplier": 50, "costPerDay": 5000 },
+  ],
+
+  // ---- Military ----
+  "tierPowerMultipliers": [1.0, 1.8, 3.0, 5.0, 8.0],
+  "soldierDeathRatePerYear": 0.04,
+
+  // ---- Chronicle ----
+  "chronicleLength": 300,
+}

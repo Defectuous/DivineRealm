@@ -1,0 +1,35 @@
+// foodPerSeason: grazers = vegetation eaten per head; predators = prey heads eaten per head.
+// dangerPerSeason: believers killed per predator per season.
+[
+  { "id": "deer", "name": "Deer", "diet": "Grazer", "biomes": ["Grassland", "Forest"],
+    "startDensityPerKm2": 1.5, "birthRatePerYear": 0.45, "deathRatePerYear": 0.15, "foodPerSeason": 1.0,
+    "huntable": true, "meatPerHead": 30 },
+
+  { "id": "rabbit", "name": "Rabbit", "diet": "Grazer", "biomes": ["Grassland", "Forest", "Tundra", "Desert"],
+    "startDensityPerKm2": 8, "birthRatePerYear": 2.0, "deathRatePerYear": 0.8, "foodPerSeason": 0.1,
+    "huntable": true, "meatPerHead": 1.5 },
+
+  { "id": "boar", "name": "Boar", "diet": "Grazer", "biomes": ["Forest", "Wetland"],
+    "startDensityPerKm2": 0.8, "birthRatePerYear": 0.6, "deathRatePerYear": 0.2, "foodPerSeason": 1.2,
+    "huntable": true, "meatPerHead": 40 },
+
+  { "id": "mountain_goat", "name": "Mountain Goat", "diet": "Grazer", "biomes": ["Mountain", "Tundra"],
+    "startDensityPerKm2": 1.0, "birthRatePerYear": 0.4, "deathRatePerYear": 0.15, "foodPerSeason": 0.8,
+    "huntable": true, "meatPerHead": 25 },
+
+  { "id": "fish", "name": "Fish", "diet": "Grazer", "biomes": ["Coast", "Wetland"],
+    "startDensityPerKm2": 20, "birthRatePerYear": 1.0, "deathRatePerYear": 0.4, "foodPerSeason": 0.05,
+    "huntable": true, "meatPerHead": 1 },
+
+  { "id": "wolf", "name": "Wolf", "diet": "Predator", "biomes": ["Grassland", "Forest", "Mountain", "Tundra"],
+    "startDensityPerKm2": 0.01, "birthRatePerYear": 0.5, "deathRatePerYear": 0.2, "foodPerSeason": 3,
+    "prey": ["deer", "boar", "mountain_goat", "rabbit"], "dangerPerSeason": 0.0005 },
+
+  { "id": "fox", "name": "Fox", "diet": "Predator", "biomes": ["Grassland", "Forest", "Desert"],
+    "startDensityPerKm2": 0.05, "birthRatePerYear": 0.7, "deathRatePerYear": 0.3, "foodPerSeason": 8,
+    "prey": ["rabbit"] },
+
+  { "id": "bear", "name": "Bear", "diet": "Predator", "biomes": ["Forest", "Mountain"],
+    "startDensityPerKm2": 0.005, "birthRatePerYear": 0.25, "deathRatePerYear": 0.1, "foodPerSeason": 2,
+    "prey": ["deer", "boar", "fish"], "dangerPerSeason": 0.002 },
+]
