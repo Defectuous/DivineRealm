@@ -13,6 +13,8 @@ namespace Realmforge.Client;
 ///   --dev-login NAME   sign in with the test sign-in as NAME
 ///   --new NAME         create a realm with this name if the player has none
 ///   --boost            start an ad boost once the realm is open
+///   --select           select the first believer once the map has loaded
+///   --zoom N           also zoom in to N (a tile is 16 × N pixels) and centre on them
 ///   --screenshot PATH  save a PNG of the window after a few seconds, then quit
 ///   --delay SECONDS    with --screenshot: how long to wait first (default 3)
 /// </summary>
@@ -112,6 +114,8 @@ public partial class Main : Control
         };
         Show(screen);
         if (_args.Remove("boost")) Callable.From(screen.TestBoost).CallDeferred();
+        float zoom = _args.Remove("zoom", out string? z) ? float.Parse(z, System.Globalization.CultureInfo.InvariantCulture) : 0;
+        if (_args.Remove("select") || zoom > 0) Callable.From(() => screen.TestSelectFirst(zoom)).CallDeferred();
     }
 
     private void SignOut()

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Realmforge.Sim.Zones;
 
 namespace Realmforge.Client.Net;
 
@@ -39,6 +40,16 @@ public sealed record RealmSnapshot(
     DateTime NextDayUtc,
     DateTime ServerTimeUtc,
     DateTime CreatedUtc);
+
+/// <summary>
+/// The server's answer for the home zone: the realm, the whole colony map, and (for an
+/// order) how many things the order changed. ZoneView comes straight from Realmforge.Sim,
+/// so client and server share one definition of the map.
+/// </summary>
+public sealed record ZoneSnapshot(RealmSnapshot Realm, ZoneView Zone, int Changed);
+
+/// <summary>A rectangle of map tiles, corners included (X0..X1, Y0..Y1).</summary>
+public readonly record struct TileRect(int X0, int Y0, int X1, int Y1);
 
 /// <summary>
 /// Thin wrapper over the game server's HTTP API. Every method is async: the request goes
@@ -84,6 +95,25 @@ public sealed class ServerClient : IDisposable
     public Task<RealmSnapshot> GetRealmAsync() => SendAsync<RealmSnapshot>(HttpMethod.Get, "api/realm");
     public Task<RealmSnapshot> CreateRealmAsync(string name) => SendAsync<RealmSnapshot>(HttpMethod.Post, "api/realm", new { name });
     public Task<RealmSnapshot> StartBoostAsync() => SendAsync<RealmSnapshot>(HttpMethod.Post, "api/realm/boost");
+
+    // ---- The home zone ----
+    public Task<ZoneSnapshot> GetZoneAsync() => SendAsync<ZoneSnapshot>(HttpMethod.Get, "api/realm/zone");
+
+    /// <summary>Marks (or with farm = false, clears) farmland over a rectangle of tiles.</summary>
+    public Task<ZoneSnapshot> SetFarmAsync(TileRect r, bool farm) =>
+        SendAsync<ZoneSnapshot>(HttpMethod.Post, "api/realm/zone/farm", new { x0 = r.X0, y0 = r.Y0, x1 = r.X1, y1 = r.Y1, farm });
+
+    /// <summary>Places wall or bed blueprints ("wall"/"bed") over a rectangle.</summary>
+    public Task<ZoneSnapshot> BuildAsync(string kind, TileRect r) =>
+        SendAsync<ZoneSnapshot>(HttpMethod.Post, "api/realm/zone/build", new { kind, x0 = r.X0, y0 = r.Y0, x1 = r.X1, y1 = r.Y1 });
+
+    /// <summary>Cancels blueprints and tears down walls and beds over a rectangle.</summary>
+    public Task<ZoneSnapshot> RemoveAsync(TileRect r) =>
+        SendAsync<ZoneSnapshot>(HttpMethod.Post, "api/realm/zone/remove", new { x0 = r.X0, y0 = r.Y0, x1 = r.X1, y1 = r.Y1 });
+
+    /// <summary>Sets one believer's priority (0 = never, 1 = first ... 4 = last) for one kind of work.</summary>
+    public Task<ZoneSnapshot> SetPriorityAsync(int pawnId, WorkType work, int priority) =>
+        SendAsync<ZoneSnapshot>(HttpMethod.Post, $"api/realm/zone/pawns/{pawnId}/priority", new { work = work.ToString(), priority });
 
     /// <summary>
     /// Sends a request and reads the JSON answer as a <typeparamref name="T"/>.

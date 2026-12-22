@@ -11,20 +11,21 @@ A god game in the style of a colony sim. You are a young god who owns a pocket w
 
 ## Status
 
-Step 1 of the build order is done:
+Steps 1 and 2 of the build order are done:
 
+- **The colony** ([src/Realmforge.Sim/Zones](src/Realmforge.Sim/Zones)): each realm has a 48×48 home zone with 8 believers (pawns). They eat, sleep and pray at the shrine, and work by the priorities you set: they guard, build, farm, hunt, gather and haul. They sow and harvest the fields you mark, cut wood, and raise the walls and beds you plan. Winter stops the crops. Wolves raid every few weeks, and believers can be wounded and killed, even while you're offline. Wanderers sometimes join. All of it runs on the server, round the clock.
 - **Realms** ([src/Realmforge.Sim](src/Realmforge.Sim)): one realm per account, stored in PostgreSQL. Its clock runs on the server whether or not you're online, at 1 real day = 1 realm year (360 days, 4 seasons; a realm day lasts 4 real minutes). Ad boosts run it at 10× for 2 hours, 6 times a day; the ads themselves come later. A new realm starts at rank G with 8 believers, each giving 1 faith a day.
 - **Game server** ([src/Realmforge.Server](src/Realmforge.Server)): ASP.NET Core on .NET 10, with accounts and sign-in (Discord, Google, plus a name-only dev sign-in for testing) and a PostgreSQL database.
 - **Hosting:** Docker Compose on the Ubuntu home server, reachable on the home network, over Tailscale, and publicly via Tailscale Funnel.
-- **Godot client** ([client/RealmforgeGodot](client/RealmforgeGodot)): sign in, create your realm, and watch its clock, faith and believers. It also has the boost button; there are no real ads yet, so it grants the boost straight away.
-- **Tests** ([tests/Realmforge.Server.Tests](tests/Realmforge.Server.Tests)): xUnit, running the real server in memory.
+- **Godot client** ([client/RealmforgeGodot](client/RealmforgeGodot)): sign in, create your realm, and watch the colony live on its map (zoom with the wheel, pan with a right-drag). Tools mark farmland and plan walls and beds; clicking a believer shows their needs and lets you set their work priorities. The chronicle under the map lists what happened. It also has the boost button; there are no real ads yet, so it grants the boost straight away. Art: Kenney's [1-Bit Pack](https://kenney.nl/assets/1-bit-pack) (CC0).
+- **Tests** ([tests](tests)): xUnit tests of the simulation (including a full unattended year) and of the server, which runs in memory.
 
 ## Build order
 
 From the design document:
 
 1. **Server skeleton and accounts:** login, one realm per account stored in PostgreSQL, and the realm tick running on the server. *(done)*
-2. **Zone map prototype on that server:** one hex, 8 pawns, needs, jobs, a farm, a wall, a wild-animal raid.
+2. **Zone map prototype on that server:** one hex, 8 pawns, needs, jobs, a farm, a wall, a wild-animal raid. *(done)*
 3. **Realm hex map** with the summary simulation.
 4. … and so on through the rest of the design document's steps.
 
@@ -56,7 +57,7 @@ Open `client/RealmforgeGodot/project.godot` in Godot 4.8 (.NET edition) and pres
 C:/Tools/GoDot/Godot_v4.8-stable_mono_win64.exe --path client/RealmforgeGodot
 ```
 
-It connects to the home server (`http://192.168.1.151:5248`) by default; type another address on the sign-in screen to change it. The sign-in is remembered in `%APPDATA%\Realmforge\account.json`. Test flags go after `--`, for example `-- --server http://localhost:5248 --dev-login Zeus --new Olympus` (see [Main.cs](client/RealmforgeGodot/scripts/Main.cs)).
+It connects to the home server (`http://192.168.1.151:5248`) by default; type another address on the sign-in screen to change it. The sign-in is remembered in `%APPDATA%\Realmforge\account.json`. Test flags go after `--`, for example `-- --server http://localhost:5248 --dev-login Zeus --new Olympus --zoom 3` (see [Main.cs](client/RealmforgeGodot/scripts/Main.cs)).
 
 ### Discord and Google sign-in
 
@@ -119,12 +120,14 @@ To update the server to the latest code on GitHub, run `~/divinerealm/deploy/upd
 ```text
 Realmforge.sln
 src/Realmforge.Sim/             the simulation: realm state, calendar, clock, boosts (no server code)
+  Zones/                        the colony: map, pawns and their jobs, animals, raids, player orders
 src/Realmforge.Server/          game server: sign-in, accounts, realms, database (EF Core)
   Auth/                         Discord/Google/dev sign-in, JWT tokens
   Realms/                       realm API, the background tick worker
   Storage/                      database model and migrations
   Dockerfile
-client/RealmforgeGodot/         Godot 4 game client: sign-in, realm screen
+client/RealmforgeGodot/         Godot 4 game client: sign-in, realm screen, colony map
+  assets/kenney-1bit/           tile art (CC0, see License.txt)
 tests/Realmforge.Sim.Tests/     xUnit tests of the simulation
 tests/Realmforge.Server.Tests/  xUnit tests (in-memory server, SQLite)
 docker-compose.yml              PostgreSQL + game server
