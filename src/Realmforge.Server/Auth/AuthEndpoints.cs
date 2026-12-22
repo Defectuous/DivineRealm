@@ -80,7 +80,8 @@ public static class AuthEndpoints
             Guid id = TokenService.AccountId(user);
             Account? account = await db.Accounts.FindAsync(id);
             if (account is null) return Results.Unauthorized();
-            return Results.Ok(new { accountId = account.Id, displayName = account.DisplayName });
+            bool hasRealm = await db.Realms.AnyAsync(r => r.AccountId == id);
+            return Results.Ok(new { accountId = account.Id, displayName = account.DisplayName, hasRealm });
         }).RequireAuthorization();
     }
 

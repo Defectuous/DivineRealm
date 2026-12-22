@@ -1,4 +1,4 @@
-// REALMFORGE game server: accounts and sign-in. The authoritative realm simulation comes next.
+// REALMFORGE game server: accounts, sign-in, and the authoritative realm simulation.
 //
 // Run locally:   dotnet run --project src/Realmforge.Server
 // (Development settings use a SQLite file and allow the dev sign-in; see appsettings.*.json.)
@@ -9,6 +9,7 @@
 // (dependency injection, like FastAPI's Depends).
 
 using Realmforge.Server.Auth;
+using Realmforge.Server.Realms;
 using Realmforge.Server.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -28,6 +29,12 @@ builder.Services.AddSingleton(jwt);
 builder.Services.AddSingleton(auth);
 builder.Services.AddSingleton(TimeProvider.System); // tests swap in a fake clock
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddScoped<RealmService>(); // "scoped" = a new one per request, like the DbContext
+builder.Services.AddScoped<RealmTicker>();
+// The background worker that keeps every realm's clock running. Tests switch it off
+// (Realm:TickWorker = false) and call RealmTicker themselves.
+if (builder.Configuration.GetValue("Realm:TickWorker", true))
+    builder.Services.AddHostedService<RealmTickWorker>();
 
 string provider = builder.Configuration["Database:Provider"] ?? "Postgres";
 // Database:ConnectionStringName picks a named secret instead, e.g. "HomeServer" reads
@@ -114,6 +121,7 @@ app.UseAuthorization();
 
 app.MapGet("/", () => "REALMFORGE server is running.");
 app.MapAuthEndpoints(auth);
+app.MapRealmEndpoints();
 
 app.Run();
 

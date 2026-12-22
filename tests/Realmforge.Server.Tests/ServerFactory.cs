@@ -28,6 +28,7 @@ public sealed class ServerFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:ConnectionString", $"Data Source={_dbPath}");
         builder.UseSetting("Jwt:Key", "test-key-test-key-test-key-test-key-0123456789");
         builder.UseSetting("Auth:DevLogin", "true");
+        builder.UseSetting("Realm:TickWorker", "false"); // tests run the ticker themselves
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
 
@@ -40,6 +41,21 @@ public sealed class ServerFactory : WebApplicationFactory<Program>
         JsonNode body = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (string)body["token"]!);
         return client;
+    }
+
+    /// <summary>Runs one round of the background realm tick, as the worker would.</summary>
+    public async Task<int> TickDueRealms()
+    {
+        using IServiceScope scope = Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<Realms.RealmTicker>().TickDueRealmsAsync(200);
+    }
+
+    /// <summary>A realm's saved state, read straight from the database (no catching up).</summary>
+    public Sim.RealmState StoredRealm(string realmName)
+    {
+        using IServiceScope scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Storage.GameDb>();
+        return Sim.RealmSerializer.FromJson(db.Realms.Single(r => r.Name == realmName).StateJson);
     }
 
     protected override void Dispose(bool disposing)

@@ -72,6 +72,47 @@ namespace Realmforge.Server.Storage.Migrations
                     b.ToTable("ExternalLogins");
                 });
 
+            modelBuilder.Entity("Realmforge.Server.Storage.RealmRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("NextDayUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StateJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique();
+
+                    b.HasIndex("NextDayUtc");
+
+                    b.ToTable("Realms");
+                });
+
             modelBuilder.Entity("Realmforge.Server.Storage.ExternalLogin", b =>
                 {
                     b.HasOne("Realmforge.Server.Storage.Account", "Account")
@@ -81,6 +122,15 @@ namespace Realmforge.Server.Storage.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("Realmforge.Server.Storage.RealmRecord", b =>
+                {
+                    b.HasOne("Realmforge.Server.Storage.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Realmforge.Server.Storage.Account", b =>

@@ -7,9 +7,11 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Project files first, so "restore" (downloading NuGet packages) is cached until they change.
+COPY src/Realmforge.Sim/Realmforge.Sim.csproj src/Realmforge.Sim/
 COPY src/Realmforge.Server/Realmforge.Server.csproj src/Realmforge.Server/
 RUN dotnet restore src/Realmforge.Server/Realmforge.Server.csproj
 
+COPY src/Realmforge.Sim/ src/Realmforge.Sim/
 COPY src/Realmforge.Server/ src/Realmforge.Server/
 RUN dotnet publish src/Realmforge.Server/Realmforge.Server.csproj -c Release -o /app --no-restore
 

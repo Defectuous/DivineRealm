@@ -38,14 +38,49 @@ public sealed class ExternalLogin
     public Account? Account { get; set; }
 }
 
+/// <summary>
+/// A player's realm. The simulation state is one JSON document (Realmforge.Sim's
+/// RealmState), so the game can grow without changing this table. The other columns are
+/// copies the server needs for queries, such as "which realms are due a tick?".
+/// </summary>
+public sealed class RealmRecord
+{
+    public Guid Id { get; set; }
+    public Guid AccountId { get; set; }
+
+    [MaxLength(40)]
+    public required string Name { get; set; }
+
+    /// <summary>The realm as JSON (RealmSerializer). Large text: "text" in PostgreSQL.</summary>
+    public required string StateJson { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+
+    /// <summary>When the realm's current day ends: the tick worker picks it up then.</summary>
+    public DateTime NextDayUtc { get; set; }
+
+    /// <summary>
+    /// Bumped on every save. If the tick worker and a player's request load the same realm
+    /// and both save, the second save fails instead of silently overwriting the first
+    /// ("optimistic concurrency"); it's then retried on fresh data.
+    /// </summary>
+    [ConcurrencyCheck]
+    public int Version { get; set; }
+}
+
 public sealed class GameDb(DbContextOptions<GameDb> options) : DbContext(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
+    public DbSet<RealmRecord> Realms => Set<RealmRecord>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
-        // One account per provider user.
+        // One account per provider user, and one realm per account.
         model.Entity<ExternalLogin>().HasIndex(l => new { l.Provider, l.ProviderKey }).IsUnique();
+        model.Entity<RealmRecord>().HasIndex(r => r.AccountId).IsUnique();
+        model.Entity<RealmRecord>().HasOne<Account>().WithMany().HasForeignKey(r => r.AccountId);
+        model.Entity<RealmRecord>().HasIndex(r => r.NextDayUtc); // the tick worker's query
     }
 }

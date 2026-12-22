@@ -11,8 +11,9 @@ A god game in the style of a colony sim. You are a young god who owns a pocket w
 
 ## Status
 
-Only the foundation exists so far:
+Step 1 of the build order is done on the server side:
 
+- **Realms** ([src/Realmforge.Sim](src/Realmforge.Sim)): one realm per account, stored in PostgreSQL. Its clock runs on the server whether or not you're online, at 1 real day = 1 realm year (360 days, 4 seasons; a realm day lasts 4 real minutes). Ad boosts run it at 10× for 2 hours, 6 times a day; the ads themselves come later. A new realm starts at rank G with 8 believers, each giving 1 faith a day.
 - **Game server** ([src/Realmforge.Server](src/Realmforge.Server)): ASP.NET Core on .NET 10, with accounts and sign-in (Discord, Google, plus a name-only dev sign-in for testing) and a PostgreSQL database.
 - **Hosting:** Docker Compose on the Ubuntu home server, reachable on the home network, over Tailscale, and publicly via Tailscale Funnel.
 - **Tests** ([tests/Realmforge.Server.Tests](tests/Realmforge.Server.Tests)): xUnit, running the real server in memory.
@@ -21,7 +22,7 @@ Only the foundation exists so far:
 
 From the design document:
 
-1. **Server skeleton and accounts:** login, one realm per account stored in PostgreSQL, and the realm tick running on the server. *(accounts and login done; the realm and its tick are next)*
+1. **Server skeleton and accounts:** login, one realm per account stored in PostgreSQL, and the realm tick running on the server. *(server done; a minimal Godot client is next)*
 2. **Zone map prototype on that server:** one hex, 8 pawns, needs, jobs, a farm, a wall, a wild-animal raid.
 3. **Realm hex map** with the summary simulation.
 4. … and so on through the rest of the design document's steps.
@@ -41,6 +42,9 @@ In development the server keeps its data in a SQLite file (`src/Realmforge.Serve
 ```bash
 curl -X POST http://localhost:5248/auth/dev -H "Content-Type: application/json" -d '{"name":"Zeus"}'
 curl http://localhost:5248/api/me -H "Authorization: Bearer TOKEN_FROM_ABOVE"
+curl -X POST http://localhost:5248/api/realm -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" -d '{"name":"Olympus"}'
+curl http://localhost:5248/api/realm -H "Authorization: Bearer TOKEN"            # the realm, up to now
+curl -X POST http://localhost:5248/api/realm/boost -H "Authorization: Bearer TOKEN"   # 10x for 2 hours
 ```
 
 ### Discord and Google sign-in
@@ -103,10 +107,13 @@ To update the server to the latest code on GitHub, run `~/divinerealm/deploy/upd
 
 ```text
 Realmforge.sln
-src/Realmforge.Server/          game server: sign-in, accounts, database (EF Core)
+src/Realmforge.Sim/             the simulation: realm state, calendar, clock, boosts (no server code)
+src/Realmforge.Server/          game server: sign-in, accounts, realms, database (EF Core)
   Auth/                         Discord/Google/dev sign-in, JWT tokens
+  Realms/                       realm API, the background tick worker
   Storage/                      database model and migrations
   Dockerfile
+tests/Realmforge.Sim.Tests/     xUnit tests of the simulation
 tests/Realmforge.Server.Tests/  xUnit tests (in-memory server, SQLite)
 docker-compose.yml              PostgreSQL + game server
 deploy/update.sh                update a hosted server
