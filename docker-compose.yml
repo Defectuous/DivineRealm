@@ -1,10 +1,10 @@
-# DIVINE REALM: PostgreSQL, and (on a host machine) the game server itself.
+# REALMFORGE: PostgreSQL, and (on a host machine) the game server itself.
 #
 # Development on your PC: just the database
 #   docker compose up -d db       start it (data is kept in the "pgdata" volume)
 #   docker compose stop db        stop it
 #   docker compose down -v        stop everything AND delete all its data
-#   dotnet run --project src/DivineRealm.Server --launch-profile postgres
+#   dotnet run --project src/Realmforge.Server --launch-profile postgres
 #
 # Hosting (e.g. the Ubuntu server): put COMPOSE_PROFILES=server in .env, then
 #   docker compose up -d --build  build and start the database and the game server
@@ -46,8 +46,8 @@ services:
     profiles: ["server"]
     build:
       context: .
-      dockerfile: src/DivineRealm.Server/Dockerfile
-    image: divinerealm-server
+      dockerfile: src/Realmforge.Server/Dockerfile
+    image: realmforge-server
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Database__Provider: Postgres

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Updates a hosted DIVINE REALM server to the latest code on GitHub.
+# Updates a hosted REALMFORGE server to the latest code on GitHub.
 # Run on the host, from anywhere:   ~/divinerealm/deploy/update.sh
 # The database keeps its data; the server applies any new migrations when it starts.
 set -euo pipefail

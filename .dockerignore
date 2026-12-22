@@ -6,8 +6,5 @@
 **/*.db-wal
 .git/
 .godot/
-client/
 tests/
-tools/
-saves/
 .env
