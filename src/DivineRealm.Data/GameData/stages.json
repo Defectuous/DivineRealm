@@ -58,32 +58,32 @@
 
   { "stage": "Tier8", "name": "Tier 8", "faithPerCapitaPerDay": 96, "productivity": 2.75,
     "birthRatePerYear": 0.023, "deathRatePerYear": 0.011, "housingMultiplier": 77, "knowledgePerCapitaPerSeason": 0.2,
-    "ascensionCost": 1920000, "blessingFaithDays": 90,
+    "ascensionCost": 1920000, "blessingFaithDays": 70,
     "minPopulation": 90000, "minKnowledge": 7000000, "minStability": 0.8, "minFoodStockSeasons": 2.5, "minSettlementsInRealm": 10 },
 
   { "stage": "Tier9", "name": "Tier 9", "faithPerCapitaPerDay": 116, "productivity": 2.9,
     "birthRatePerYear": 0.022, "deathRatePerYear": 0.010, "housingMultiplier": 90, "knowledgePerCapitaPerSeason": 0.25,
-    "ascensionCost": 3840000, "blessingFaithDays": 105,
+    "ascensionCost": 3840000, "blessingFaithDays": 60,
     "minPopulation": 130000, "minKnowledge": 13000000, "minStability": 0.82, "minFoodStockSeasons": 3, "minSettlementsInRealm": 11 },
 
   { "stage": "Tier10", "name": "Tier 10", "faithPerCapitaPerDay": 140, "productivity": 3.05,
     "birthRatePerYear": 0.021, "deathRatePerYear": 0.009, "housingMultiplier": 105, "knowledgePerCapitaPerSeason": 0.3,
-    "ascensionCost": 7680000, "blessingFaithDays": 117,
+    "ascensionCost": 7680000, "blessingFaithDays": 65,
     "minPopulation": 180000, "minKnowledge": 25000000, "minStability": 0.84, "minFoodStockSeasons": 3, "minSettlementsInRealm": 12 },
 
   // Growth Road: a Tier 10 settlement can ascend into whichever road the god chose (a divine command).
   { "stage": "Cultivation", "name": "Cultivation Road", "faithPerCapitaPerDay": 180, "productivity": 3.3,
     "birthRatePerYear": 0.020, "deathRatePerYear": 0.006, "housingMultiplier": 125, "knowledgePerCapitaPerSeason": 0.4,
-    "ascensionCost": 15360000, "blessingFaithDays": 130,
+    "ascensionCost": 15360000, "blessingFaithDays": 75,
     "minPopulation": 250000, "minKnowledge": 45000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 13 },
 
   { "stage": "Martial", "name": "Martial Road", "faithPerCapitaPerDay": 180, "productivity": 3.3,
     "birthRatePerYear": 0.022, "deathRatePerYear": 0.008, "housingMultiplier": 125, "knowledgePerCapitaPerSeason": 0.4,
-    "ascensionCost": 15360000, "blessingFaithDays": 130,
+    "ascensionCost": 15360000, "blessingFaithDays": 75,
     "minPopulation": 250000, "minKnowledge": 45000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 13 },
 
   { "stage": "Machine", "name": "Machine Road", "faithPerCapitaPerDay": 180, "productivity": 3.6,
     "birthRatePerYear": 0.020, "deathRatePerYear": 0.008, "housingMultiplier": 125, "knowledgePerCapitaPerSeason": 0.45,
-    "ascensionCost": 15360000, "blessingFaithDays": 130,
+    "ascensionCost": 15360000, "blessingFaithDays": 75,
     "minPopulation": 250000, "minKnowledge": 45000000, "minStability": 0.85, "minFoodStockSeasons": 3, "minSettlementsInRealm": 13 },
 ]

@@ -140,7 +140,7 @@ log                         what happened
 ### Tips
 
 - Faith depends on population, stage **and stability**: unhappy believers pray half-heartedly.
-- **Believers never advance on their own.** When a settlement meets a stage's requirements the chronicle says it `awaits your blessing`; then `ascend` it. The first blessing (Ancient) is free. After that a blessing costs **a number of days of that settlement's own faith** (3.6 days for Mortal, rising to 117 for Tier 10), so each age takes longer in real time however big the realm grows. Each stage also has a minimum price that doubles every tier (Mortal 1,500, Tier 1 15,000 … Tier 10 7.68M).
+- **Believers never advance on their own.** When a settlement meets a stage's requirements the chronicle says it `awaits your blessing`; then `ascend` it. The first blessing (Ancient) is free. After that a blessing costs **a number of days of that settlement's own faith** (3.6 days for Mortal, rising to 90 for Tier 7, then 60–70 for Tiers 8–10), so each age takes longer in real time however big the realm grows. Each stage also has a minimum price that doubles every tier (Mortal 1,500, Tier 1 15,000 … Tier 10 7.68M).
 - Reaching **Ancient** multiplies faith per believer by 100. Check `settlement s1` to see what's missing.
 - **Mortal** needs two settlements. `command found_city <region>` sends settlers to a neighbouring region.
 - Believers hunt for meat. A huge civilization can hunt species to extinction; `command ban_hunting <region>` protects them.
