@@ -1,29 +1,46 @@
 using Realmforge.Sim.Time;
+using Realmforge.Sim.Zones;
 
 namespace Realmforge.Sim;
 
 /// <summary>
 /// Moves a realm forward in time. The server calls <see cref="AdvanceTo"/> with the real
 /// time "now"; the realm's clock catches up, and every realm day that finishes on the
-/// way runs <see cref="DailyTick"/>.
+/// way runs <see cref="DailyTick"/>. The home zone (the colony) runs underneath in
+/// 2-realm-minute ticks, 720 per realm day.
 ///
 /// Same input, same result: nothing here reads the system clock or uses System.Random,
 /// so the server, the tests and a client preview all agree.
 /// </summary>
 public static class RealmSim
 {
-    /// <summary>Believers a new realm starts with (the 8 pawns of step 2).</summary>
-    public const int StartingBelievers = 8;
-
-    /// <summary>A brand-new realm, born at <paramref name="nowUtc"/>.</summary>
-    public static RealmState Create(string name, ulong seed, DateTime nowUtc) => new()
+    /// <summary>A brand-new realm, born at <paramref name="nowUtc"/>, with its starting zone.</summary>
+    public static RealmState Create(string name, ulong seed, DateTime nowUtc)
     {
-        Name = name,
-        Seed = seed,
-        CreatedUtc = nowUtc,
-        SimulatedToUtc = nowUtc,
-        Believers = StartingBelievers,
-    };
+        var realm = new RealmState
+        {
+            Name = name,
+            Seed = seed,
+            CreatedUtc = nowUtc,
+            SimulatedToUtc = nowUtc,
+        };
+        EnsureZone(realm);
+        return realm;
+    }
+
+    /// <summary>
+    /// Gives a realm its home zone if it has none yet (realms made before zones existed get
+    /// one generated from their seed, starting at their current time).
+    /// </summary>
+    public static Zone EnsureZone(RealmState realm)
+    {
+        if (realm.Zone is null)
+        {
+            realm.Zone = ZoneGenerator.Generate(realm.Seed, realm.RealmMs / ZoneRules.MsPerTick);
+            realm.Believers = realm.Zone.Pawns.Count;
+        }
+        return realm.Zone;
+    }
 
     /// <summary>
     /// Simulates the realm up to <paramref name="nowUtc"/>. Returns how many realm days
@@ -43,14 +60,21 @@ public static class RealmSim
         realm.SimulatedToUtc = to;
         if (realm.BoostEndsUtc is { } end && end <= to) realm.BoostEndsUtc = null; // boost is over
 
-        long daysFinished = Calendar.DayNumber(realm.RealmMs) - dayBefore;
-        for (long i = 0; i < daysFinished; i++) DailyTick(realm);
-        return daysFinished;
+        // Run the colony tick by tick up to the new time; each finished day pays faith.
+        Zone zone = EnsureZone(realm);
+        long targetTick = realm.RealmMs / ZoneRules.MsPerTick;
+        while (zone.Tick < targetTick)
+        {
+            ZoneSim.Tick(zone);
+            if (zone.Tick % ZoneRules.TicksPerDay == 0) DailyTick(realm);
+        }
+        return Calendar.DayNumber(realm.RealmMs) - dayBefore;
     }
 
-    /// <summary>What happens at the end of every realm day.</summary>
+    /// <summary>What happens at the end of every realm day: believers are counted and pray.</summary>
     public static void DailyTick(RealmState realm)
     {
+        realm.Believers = realm.Zone?.Pawns.Count ?? realm.Believers;
         realm.Faith += realm.FaithPerDay;
     }
 

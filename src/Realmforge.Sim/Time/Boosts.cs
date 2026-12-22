@@ -2,7 +2,7 @@ namespace Realmforge.Sim.Time;
 
 /// <summary>
 /// Ad boosts: watching an ad runs the realm at 10× for 2 real hours, at most 6 times per
-/// real day (UTC). Starting one while another runs adds 2 hours to the end.
+/// real day (UTC), one at a time: the next can start once the last has ended.
 ///
 /// The ad itself is not here; the client and server check that part. This only keeps
 /// the time rules.
@@ -24,16 +24,17 @@ public static class Boosts
     /// <summary>
     /// Starts a boost now. The realm must already be simulated up to <paramref name="nowUtc"/>
     /// (call <see cref="RealmSim.AdvanceTo"/> first), so the past keeps the speed it had.
-    /// Returns false, and changes nothing, when today's boosts are used up.
+    /// Changes nothing unless the result is <see cref="BoostStart.Started"/>.
     /// </summary>
-    public static bool TryStart(RealmState realm, DateTime nowUtc)
+    public static BoostStart TryStart(RealmState realm, DateTime nowUtc)
     {
         // The realm only advances in whole milliseconds, so "now" may be up to 1 ms ahead
         // of its clock. The boost starts at the realm's clock, keeping times exact.
         if (nowUtc - realm.SimulatedToUtc >= TimeSpan.FromMilliseconds(1) || nowUtc < realm.SimulatedToUtc)
             throw new InvalidOperationException("Advance the realm to now before starting a boost.");
         nowUtc = realm.SimulatedToUtc;
-        if (LeftToday(realm, nowUtc) <= 0) return false;
+        if (realm.BoostEndsUtc is { } running && running > nowUtc) return BoostStart.AlreadyRunning;
+        if (LeftToday(realm, nowUtc) <= 0) return BoostStart.NoneLeft;
 
         DateOnly today = DateOnly.FromDateTime(nowUtc);
         if (realm.BoostDay != today)
@@ -43,9 +44,9 @@ public static class Boosts
         }
         realm.BoostsUsed++;
 
-        // Stack onto a boost that's still running; otherwise start from now.
-        DateTime start = realm.BoostEndsUtc is { } end && end > nowUtc ? end : nowUtc;
-        realm.BoostEndsUtc = start + Length;
-        return true;
+        realm.BoostEndsUtc = nowUtc + Length;
+        return BoostStart.Started;
     }
 }
+
+public enum BoostStart { Started, AlreadyRunning, NoneLeft }

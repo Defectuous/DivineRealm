@@ -82,17 +82,19 @@ public class RealmApiTests : IDisposable
     }
 
     [Fact]
-    public async Task OneRealDayIsOneRealmYear()
+    public async Task RealmTimePassesOnTheServer()
     {
         HttpClient client = await _server.SignedInClient("Zeus");
         await CreateRealm(client);
 
-        _server.Clock.Advance(TimeSpan.FromDays(1));
+        // One real hour = 15 realm days (a realm day is 4 real minutes).
+        _server.Clock.Advance(TimeSpan.FromHours(1));
         JsonNode realm = await Json(await client.GetAsync("/api/realm"));
 
-        Assert.Equal(2, (long)realm["year"]!);
+        Assert.Equal(1, (long)realm["year"]!);
         Assert.Equal("Spring", (string)realm["season"]!);
-        Assert.Equal(8 * 360, (double)realm["faith"]!);
+        Assert.Equal(16, (int)realm["dayOfSeason"]!);
+        Assert.Equal(8 * 15, (double)realm["faith"]!);
     }
 
     [Fact]
@@ -124,24 +126,25 @@ public class RealmApiTests : IDisposable
         Assert.Equal(3600, (long)boosted["realmMsPerRealMs"]!);
         Assert.Equal(5, (int)boosted["boostsLeftToday"]!);
 
-        // 2 real hours at 10× = 300 realm days: Winter day 31 of year 1.
-        _server.Clock.Advance(TimeSpan.FromHours(2));
+        // 12 real minutes at 10× = 30 realm days: Spring day 31.
+        _server.Clock.Advance(TimeSpan.FromMinutes(12));
         JsonNode after = await Json(await client.GetAsync("/api/realm"));
-        Assert.Equal("Winter", (string)after["season"]!);
+        Assert.Equal("Spring", (string)after["season"]!);
         Assert.Equal(31, (int)after["dayOfSeason"]!);
-        Assert.Equal(1, (int)after["speed"]!);
+        Assert.Equal(10, (int)after["speed"]!); // still boosted
     }
 
     [Fact]
-    public async Task OnlySixBoostsADay()
+    public async Task OnlyOneBoostAtATime()
     {
         HttpClient client = await _server.SignedInClient("Zeus");
         await CreateRealm(client);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/realm/boost", null)).StatusCode);
 
-        for (int i = 0; i < 6; i++)
-            Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/realm/boost", null)).StatusCode);
+        HttpResponseMessage second = await client.PostAsync("/api/realm/boost", null);
 
-        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync("/api/realm/boost", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Contains("already", (string)(await Json(second))["error"]!);
     }
 
     [Fact]

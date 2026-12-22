@@ -1,13 +1,14 @@
 using System.Text.Json.Serialization;
 
+using Realmforge.Sim.Zones;
+
 namespace Realmforge.Sim;
 
 /// <summary>
 /// Everything the server knows about one realm. Saved as one JSON document, so new
 /// fields can be added in later steps without changing the database tables.
 ///
-/// For step 1 it's a bare core: a running clock, a few believers, and the faith they give.
-/// Step 2 adds the zone map with its pawns.
+/// The realm has a clock, faith, and its home zone: the tile map where the believers live.
 /// </summary>
 public sealed class RealmState
 {
@@ -51,8 +52,11 @@ public sealed class RealmState
     /// </summary>
     public string Rank { get; set; } = "G";
 
-    /// <summary>Believers living in the realm. Step 2 replaces this with real pawns.</summary>
+    /// <summary>Believers living in the realm (counted at the end of each day).</summary>
     public int Believers { get; set; }
+
+    /// <summary>The home zone: the colony around the shrine.</summary>
+    public Zone? Zone { get; set; }
 
     /// <summary>Faith each believer gives per realm day.</summary>
     public double FaithPerBeliever { get; set; } = 1.0;
