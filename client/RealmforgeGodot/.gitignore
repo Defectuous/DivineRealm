@@ -1,0 +1,4 @@
+# Godot's import cache and build output (regenerated when the project opens)
+.godot/
+# Godot generates this on first build; the repo's own Realmforge.sln is the main one
+RealmforgeGodot.sln
