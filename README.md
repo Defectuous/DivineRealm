@@ -17,7 +17,7 @@ Steps 1 and 2 of the build order are done:
 - **Realms** ([src/Realmforge.Sim](src/Realmforge.Sim)): one realm per account, stored in PostgreSQL. Its clock runs on the server whether or not you're online, at 1 real day = 1 realm year (360 days, 4 seasons; a realm day lasts 4 real minutes). Ad boosts run it at 10× for 2 hours, 6 times a day; the ads themselves come later. A new realm starts at rank G with 8 believers, each giving 1 faith a day.
 - **Game server** ([src/Realmforge.Server](src/Realmforge.Server)): ASP.NET Core on .NET 10, with accounts and sign-in (Discord, Google, plus a name-only dev sign-in for testing) and a PostgreSQL database.
 - **Hosting:** Docker Compose on the Ubuntu home server, reachable on the home network, over Tailscale, and publicly via Tailscale Funnel.
-- **Godot client** ([client/RealmforgeGodot](client/RealmforgeGodot)): sign in, create your realm, and watch the colony live on its map (zoom with the wheel, pan with a right-drag). Tools mark farmland and plan walls and beds; clicking a believer shows their needs and lets you set their work priorities. The chronicle under the map lists what happened. It also has the boost button; there are no real ads yet, so it grants the boost straight away. Art: Kenney's [1-Bit Pack](https://kenney.nl/assets/1-bit-pack) (CC0).
+- **Godot client** ([client/RealmforgeGodot](client/RealmforgeGodot)): sign in, create your realm, and watch the colony live, RimWorld-style. The map fills the window, with resources and the date across the top and the believers' portraits below them. The bottom bar has Zones (growing zones), Build (walls, beds), Orders (cancel/deconstruct), the Work table for everyone's priorities, and the Chronicle. Click a believer or a tile to inspect it. Controls: WASD or the arrow keys pan, the wheel zooms, middle-drag pans, right-click cancels, F fits the map. It also has the boost button; there are no real ads yet, so it grants the boost straight away. Art: Kenney's [Roguelike/RPG pack](https://opengameart.org/content/roguelikerpg-pack-1700-tiles) and [Roguelike Characters](https://opengameart.org/content/roguelike-character-pack) (CC0); the deer and wolf are drawn in code.
 - **Tests** ([tests](tests)): xUnit tests of the simulation (including a full unattended year) and of the server, which runs in memory.
 
 ## Build order
@@ -127,7 +127,7 @@ src/Realmforge.Server/          game server: sign-in, accounts, realms, database
   Storage/                      database model and migrations
   Dockerfile
 client/RealmforgeGodot/         Godot 4 game client: sign-in, realm screen, colony map
-  assets/kenney-1bit/           tile art (CC0, see License.txt)
+  assets/kenney-roguelike/      tile and character art (CC0, see License.txt)
 tests/Realmforge.Sim.Tests/     xUnit tests of the simulation
 tests/Realmforge.Server.Tests/  xUnit tests (in-memory server, SQLite)
 docker-compose.yml              PostgreSQL + game server

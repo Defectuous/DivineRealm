@@ -15,6 +15,7 @@ namespace Realmforge.Client;
 ///   --boost            start an ad boost once the realm is open
 ///   --select           select the first believer once the map has loaded
 ///   --zoom N           also zoom in to N (a tile is 16 × N pixels) and centre on them
+///   --open WHAT        open a window or menu: work, chronicle, Zones, Build, Orders
 ///   --screenshot PATH  save a PNG of the window after a few seconds, then quit
 ///   --delay SECONDS    with --screenshot: how long to wait first (default 3)
 /// </summary>
@@ -116,6 +117,7 @@ public partial class Main : Control
         if (_args.Remove("boost")) Callable.From(screen.TestBoost).CallDeferred();
         float zoom = _args.Remove("zoom", out string? z) ? float.Parse(z, System.Globalization.CultureInfo.InvariantCulture) : 0;
         if (_args.Remove("select") || zoom > 0) Callable.From(() => screen.TestSelectFirst(zoom)).CallDeferred();
+        if (_args.Remove("open", out string? open)) GetTree().CreateTimer(2).Timeout += () => screen.TestOpen(open);
     }
 
     private void SignOut()

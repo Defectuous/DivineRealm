@@ -87,6 +87,51 @@ public static class Kit
         return center;
     }
 
+    /// <summary>A dark, slightly see-through panel that floats over the map.</summary>
+    public static StyleBoxFlat Glass(int marginX = 10, int marginY = 6, float alpha = 0.88f)
+    {
+        var style = new StyleBoxFlat { BgColor = new Color(0.07f, 0.08f, 0.11f, alpha), BorderColor = new Color(1, 1, 1, 0.08f) };
+        style.SetBorderWidthAll(1);
+        style.SetCornerRadiusAll(6);
+        style.ContentMarginLeft = style.ContentMarginRight = marginX;
+        style.ContentMarginTop = style.ContentMarginBottom = marginY;
+        return style;
+    }
+
+    /// <summary>A panel using <see cref="Glass"/>.</summary>
+    public static PanelContainer GlassPanel(int marginX = 10, int marginY = 6)
+    {
+        var panel = new PanelContainer();
+        panel.AddThemeStyleboxOverride("panel", Glass(marginX, marginY));
+        return panel;
+    }
+
+    /// <summary>
+    /// Pins a control to a point of its parent: <paramref name="anchor"/> is that point as a
+    /// fraction of the parent's size (0,0 top-left … 1,1 bottom-right), <paramref name="offset"/>
+    /// moves it in pixels, and the grow directions say which way it extends as it sizes to
+    /// its content (Begin = up/left, End = down/right, Both = centred).
+    /// </summary>
+    public static T Place<T>(T control, Vector2 anchor, Vector2 offset, Control.GrowDirection horizontal, Control.GrowDirection vertical) where T : Control
+    {
+        control.AnchorLeft = control.AnchorRight = anchor.X;
+        control.AnchorTop = control.AnchorBottom = anchor.Y;
+        control.OffsetLeft = control.OffsetRight = offset.X;
+        control.OffsetTop = control.OffsetBottom = offset.Y;
+        control.GrowHorizontal = horizontal;
+        control.GrowVertical = vertical;
+        return control;
+    }
+
+    /// <summary>A button that never takes keyboard focus (so W A S D keep panning the map).</summary>
+    public static Button FlatButton(string text, Action onPressed, int fontSize = 16)
+    {
+        var button = new Button { Text = text, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 34) };
+        button.AddThemeFontSizeOverride("font_size", fontSize);
+        button.Pressed += onPressed;
+        return button;
+    }
+
     /// <summary>"1:05:09" or "4:59".</summary>
     public static string Duration(TimeSpan t)
     {
